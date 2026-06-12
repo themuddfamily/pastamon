@@ -62,12 +62,27 @@ fun PastamonNavGraph(
             NewGameScreen(navController = navController)
         }
 
-        composable(Screen.CharacterCreation.route) {
-            CharacterCreationScreen(navController = navController)
+        composable(Screen.CharacterCreation.route) { backStackEntry ->
+            // Share one NewGameViewModel across the whole creation flow by
+            // scoping it to the new_game back stack entry; a per-destination
+            // instance would lose the entered name/appearance between screens.
+            val newGameEntry = remember(backStackEntry) {
+                navController.getBackStackEntry(Screen.NewGame.route)
+            }
+            CharacterCreationScreen(
+                navController = navController,
+                viewModel = hiltViewModel(newGameEntry)
+            )
         }
 
-        composable(Screen.StarterSelection.route) {
-            StarterSelectionScreen(navController = navController)
+        composable(Screen.StarterSelection.route) { backStackEntry ->
+            val newGameEntry = remember(backStackEntry) {
+                navController.getBackStackEntry(Screen.NewGame.route)
+            }
+            StarterSelectionScreen(
+                navController = navController,
+                viewModel = hiltViewModel(newGameEntry)
+            )
         }
 
         // Core Gameplay Screens

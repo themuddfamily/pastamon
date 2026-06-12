@@ -20,6 +20,7 @@ import com.pastamon.domain.repository.PastamonRepository
 import com.pastamon.engine.battle.BattleEngine
 import com.pastamon.engine.encounter.CatchCalculator
 import com.pastamon.engine.encounter.EncounterCalculator
+import com.pastamon.presentation.navigation.Screen
 import com.pastamon.presentation.screens.battle.BattlePhase
 import com.pastamon.presentation.screens.battle.BattleResult
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -48,13 +49,18 @@ class BattleViewModel @Inject constructor(
     private var isWildBattle = false
     private var wildPastamon: PastamonInstance? = null
 
+    // True while a turn is being processed (engine events are auto-advancing);
+    // message taps must not change phase mid-turn.
+    private var isProcessingTurn = false
+
     // Current battle state managed by ViewModel since BattleEngine is stateless
     private var currentBattleState: BattleEngine.BattleState? = null
 
     init {
-        // Get battle parameters from navigation
-        val enemyTrainerId = savedStateHandle.get<String>("enemy")
-        val wildPastamonId = savedStateHandle.get<Int>("wild")
+        // Get battle parameters from navigation. Both args are registered as
+        // nullable strings in NavGraph, so the wild species id must be parsed.
+        val enemyTrainerId = savedStateHandle.get<String>(Screen.Battle.ARG_ENEMY_TRAINER_ID)
+        val wildPastamonId = savedStateHandle.get<String>(Screen.Battle.ARG_WILD_PASTAMON_ID)?.toIntOrNull()
 
         viewModelScope.launch {
             if (wildPastamonId != null && wildPastamonId > 0) {
@@ -120,24 +126,28 @@ class BattleViewModel @Inject constructor(
     }
 
     fun onMoveSelected(moveId: String) {
+        val state = currentBattleState ?: return
+        val playerPastamon = state.playerSide.activePastamon ?: return
+        val move = playerPastamon.moves.find { it.id == moveId } ?: return
+
         viewModelScope.launch {
-            _uiState.update { it.copy(currentPhase = BattlePhase.ANIMATING) }
+            _uiState.update { it.copy(showMoveSelector = false, currentPhase = BattlePhase.ANIMATING) }
+            isProcessingTurn = true
+            try {
+                val playerAction = BattleEngine.BattleAction.UseMove(move)
+                val turnResult = battleEngine.processTurnWithAI(state, playerAction)
 
-            val state = currentBattleState ?: return@launch
-            val playerPastamon = state.playerSide.activePastamon ?: return@launch
-            val move = playerPastamon.moves.find { it.id == moveId } ?: return@launch
+                currentBattleState = turnResult.newState
+                processEngineEvents(turnResult.events)
+                updateUiStateFromEngine(turnResult.newState)
 
-            val playerAction = BattleEngine.BattleAction.UseMove(move)
-            val turnResult = battleEngine.processTurnWithAI(state, playerAction)
-
-            currentBattleState = turnResult.newState
-            processEngineEvents(turnResult.events)
-            updateUiStateFromEngine(turnResult.newState)
-
-            if (turnResult.newState.isOver) {
-                handleBattleEndFromEngine(turnResult.newState.battleResult)
-            } else {
-                _uiState.update { it.copy(currentPhase = BattlePhase.SELECTING_ACTION) }
+                if (turnResult.newState.isOver) {
+                    handleBattleEndFromEngine(turnResult.newState.battleResult)
+                } else {
+                    _uiState.update { it.copy(currentPhase = BattlePhase.SELECTING_ACTION) }
+                }
+            } finally {
+                isProcessingTurn = false
             }
         }
     }
@@ -154,62 +164,9 @@ class BattleViewModel @Inject constructor(
             }
 
             _uiState.update { it.copy(showTeamSelector = false, currentPhase = BattlePhase.ANIMATING) }
-
-            val playerAction = BattleEngine.BattleAction.SwitchPastamon(index)
-            val turnResult = battleEngine.processTurnWithAI(state, playerAction)
-
-            currentBattleState = turnResult.newState
-            processEngineEvents(turnResult.events)
-            updateUiStateFromEngine(turnResult.newState)
-
-            if (turnResult.newState.isOver) {
-                handleBattleEndFromEngine(turnResult.newState.battleResult)
-            } else {
-                _uiState.update { it.copy(currentPhase = BattlePhase.SELECTING_ACTION) }
-            }
-        }
-    }
-
-    fun onCatchAttempt(bowlId: String) {
-        if (!isWildBattle) return
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(currentPhase = BattlePhase.ANIMATING) }
-
-            val target = wildPastamon ?: return@launch
-            val state = currentBattleState ?: return@launch
-            val enemyPastamon = state.opponentSide.activePastamon
-            val statusEffect = enemyPastamon?.statusState?.effect
-            val targetSpecies = PastamonDataSource.getById(target.speciesId) ?: return@launch
-
-            val result = catchCalculator.attemptCatch(target, targetSpecies, bowlId, statusEffect)
-
-            // Animate shakes
-            showMessage("You threw a ${ItemDataSource.getById(bowlId)?.name}!")
-            delay(500)
-
-            repeat(result.shakeCount) {
-                _events.emit(BattleUiEvent.BowlShake)
-                delay(500)
-            }
-
-            if (result.success) {
-                showMessage("Gotcha! ${target.displayName} was caught!")
-
-                // Save caught Pastamon
-                val caughtPastamon = target.copy(
-                    caughtLocation = "Current Location", // Would get actual location
-                    caughtTime = System.currentTimeMillis(),
-                    originalTrainer = "Player" // Would get actual name
-                )
-                pastamonRepository.savePastamon(caughtPastamon)
-
-                handleBattleEnd(BattleResult.Caught)
-            } else {
-                showMessage("Oh no! It broke free!")
-
-                // Enemy gets a turn - process with catch action
-                val playerAction = BattleEngine.BattleAction.Catch(bowlId)
+            isProcessingTurn = true
+            try {
+                val playerAction = BattleEngine.BattleAction.SwitchPastamon(index)
                 val turnResult = battleEngine.processTurnWithAI(state, playerAction)
 
                 currentBattleState = turnResult.newState
@@ -221,6 +178,68 @@ class BattleViewModel @Inject constructor(
                 } else {
                     _uiState.update { it.copy(currentPhase = BattlePhase.SELECTING_ACTION) }
                 }
+            } finally {
+                isProcessingTurn = false
+            }
+        }
+    }
+
+    fun onCatchAttempt(bowlId: String) {
+        if (!isWildBattle) return
+
+        val target = wildPastamon ?: return
+        val state = currentBattleState ?: return
+        val targetSpecies = PastamonDataSource.getById(target.speciesId) ?: return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(currentPhase = BattlePhase.ANIMATING) }
+            isProcessingTurn = true
+            try {
+                val enemyPastamon = state.opponentSide.activePastamon
+                val statusEffect = enemyPastamon?.statusState?.effect
+
+                val result = catchCalculator.attemptCatch(target, targetSpecies, bowlId, statusEffect)
+
+                // Animate shakes
+                showMessage("You threw a ${ItemDataSource.getById(bowlId)?.name}!")
+                delay(500)
+
+                repeat(result.shakeCount) {
+                    _events.emit(BattleUiEvent.BowlShake)
+                    delay(500)
+                }
+
+                if (result.success) {
+                    showMessage("Gotcha! ${target.displayName} was caught!")
+
+                    // Save caught Pastamon
+                    val caughtPastamon = target.copy(
+                        caughtLocation = "Current Location", // Would get actual location
+                        caughtTime = System.currentTimeMillis(),
+                        originalTrainer = "Player" // Would get actual name
+                    )
+                    pastamonRepository.savePastamon(caughtPastamon)
+
+                    handleBattleEnd(BattleResult.Caught)
+                } else {
+                    showMessage("Oh no! It broke free!")
+
+                    // Enemy gets a turn - process with catch action
+                    val playerAction = BattleEngine.BattleAction.Catch(bowlId)
+                    val turnResult = battleEngine.processTurnWithAI(state, playerAction)
+
+                    currentBattleState = turnResult.newState
+                    processEngineEvents(turnResult.events)
+                    updateUiStateFromEngine(turnResult.newState)
+
+                    if (turnResult.newState.isOver) {
+                        handleBattleEndFromEngine(turnResult.newState.battleResult)
+                    } else {
+                        _uiState.update { it.copy(currentPhase = BattlePhase.SELECTING_ACTION) }
+                    }
+                }
+            } finally {
+                isProcessingTurn = false
             }
         }
     }
@@ -231,28 +250,34 @@ class BattleViewModel @Inject constructor(
             return
         }
 
+        val state = currentBattleState ?: return
+
         viewModelScope.launch {
-            val state = currentBattleState ?: return@launch
+            _uiState.update { it.copy(currentPhase = BattlePhase.ANIMATING) }
+            isProcessingTurn = true
+            try {
+                val playerAction = BattleEngine.BattleAction.Flee
+                val turnResult = battleEngine.processTurnWithAI(state, playerAction)
 
-            val playerAction = BattleEngine.BattleAction.Flee
-            val turnResult = battleEngine.processTurnWithAI(state, playerAction)
+                currentBattleState = turnResult.newState
+                processEngineEvents(turnResult.events)
 
-            currentBattleState = turnResult.newState
-            processEngineEvents(turnResult.events)
-
-            when (turnResult.newState.battleResult) {
-                BattleEngine.BattleResult.Fled -> {
-                    showMessage("Got away safely!")
-                    handleBattleEnd(BattleResult.Fled)
+                when (turnResult.newState.battleResult) {
+                    BattleEngine.BattleResult.Fled -> {
+                        showMessage("Got away safely!")
+                        handleBattleEnd(BattleResult.Fled)
+                    }
+                    null -> {
+                        showMessage("Can't escape!")
+                        updateUiStateFromEngine(turnResult.newState)
+                        _uiState.update { it.copy(currentPhase = BattlePhase.SELECTING_ACTION) }
+                    }
+                    else -> {
+                        handleBattleEndFromEngine(turnResult.newState.battleResult)
+                    }
                 }
-                null -> {
-                    showMessage("Can't escape!")
-                    updateUiStateFromEngine(turnResult.newState)
-                    _uiState.update { it.copy(currentPhase = BattlePhase.SELECTING_ACTION) }
-                }
-                else -> {
-                    handleBattleEndFromEngine(turnResult.newState.battleResult)
-                }
+            } finally {
+                isProcessingTurn = false
             }
         }
     }
@@ -361,6 +386,7 @@ class BattleViewModel @Inject constructor(
                 availableMoves = playerPastamon.moves.map { move ->
                     move.toUiModel()
                 },
+                isWildBattle = battleState.isWildBattle,
                 canCatch = battleState.isWildBattle
             )
         }
@@ -413,11 +439,34 @@ class BattleViewModel @Inject constructor(
     }
 
     private fun showMessage(message: String) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(
-                battleMessages = it.battleMessages + message,
-                currentPhase = BattlePhase.SHOWING_MESSAGE
-            )}
+        // Synchronous update: launching a coroutine here would let the phase
+        // change race with phase updates made right after the call site.
+        _uiState.update { it.copy(
+            battleMessages = it.battleMessages + message,
+            currentPhase = BattlePhase.SHOWING_MESSAGE
+        )}
+    }
+
+    /**
+     * Called when the player taps the message box. Returns the battle to a
+     * playable state so no message can soft-lock the UI. Ignored while a turn
+     * is still auto-advancing its messages (the turn handler restores the
+     * phase itself when it finishes).
+     */
+    fun onMessageDismissed() {
+        if (isProcessingTurn) return
+        _uiState.update { state ->
+            if (state.currentPhase != BattlePhase.SHOWING_MESSAGE) {
+                state
+            } else {
+                state.copy(
+                    currentPhase = if (state.result != null) {
+                        BattlePhase.BATTLE_END
+                    } else {
+                        BattlePhase.SELECTING_ACTION
+                    }
+                )
+            }
         }
     }
 

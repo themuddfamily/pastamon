@@ -59,7 +59,11 @@ fun OverworldScreen(
         viewModel.events.collectLatest { event ->
             when (event) {
                 is OverworldEvent.WildEncounter -> {
-                    navController.navigateToBattle(wildPastamonId = event.pastamonId.toIntOrNull())
+                    // Only navigate with a valid species id; navigating with a
+                    // null id would start an uninitialized (unplayable) battle.
+                    event.pastamonId.toIntOrNull()?.takeIf { it > 0 }?.let { speciesId ->
+                        navController.navigateToBattle(wildPastamonId = speciesId)
+                    }
                 }
                 is OverworldEvent.TrainerBattle -> {
                     navController.navigateToBattle(enemyTrainerId = event.trainerId)

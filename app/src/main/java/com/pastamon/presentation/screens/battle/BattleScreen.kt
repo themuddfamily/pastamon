@@ -112,12 +112,18 @@ fun BattleScreen(
         currentAnimation = currentAnimation,
         currentMessage = currentMessage,
         onAnimationComplete = { currentAnimation = null },
-        onMessageDismiss = { currentMessage = null },
+        onMessageDismiss = {
+            currentMessage = null
+            // Let the ViewModel leave SHOWING_MESSAGE, otherwise the message
+            // box is re-shown from uiState and the battle soft-locks.
+            viewModel.onMessageDismissed()
+        },
         onFightClick = viewModel::onFightPressed,
         onBagClick = viewModel::onBagPressed,
         onPastamonClick = viewModel::onPastamonPressed,
         onRunClick = viewModel::onFlee,
-        onCatchClick = { viewModel.onCatchAttempt("pasta_bowl") },
+        // Quick-catch goes through the bag path so a bowl is actually consumed.
+        onCatchClick = { viewModel.onBagItemSelected("pasta_bowl") },
         onMoveSelected = { index ->
             val move = uiState.availableMoves.getOrNull(index)
             move?.let { viewModel.onMoveSelected(it.id) }
@@ -742,6 +748,8 @@ private fun ActionMenu(
                 modifier = Modifier.weight(1f)
             )
 
+            // CATCH is an extra option in wild battles; RUN must stay
+            // available so the player can always flee a wild encounter.
             if (isWildBattle && canCatch) {
                 ActionButton(
                     text = "CATCH",
@@ -749,14 +757,14 @@ private fun ActionMenu(
                     onClick = onCatchClick,
                     modifier = Modifier.weight(1f)
                 )
-            } else {
-                ActionButton(
-                    text = "RUN",
-                    color = Color(0xFF9E9E9E),
-                    onClick = onRunClick,
-                    modifier = Modifier.weight(1f)
-                )
             }
+
+            ActionButton(
+                text = "RUN",
+                color = Color(0xFF9E9E9E),
+                onClick = onRunClick,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }

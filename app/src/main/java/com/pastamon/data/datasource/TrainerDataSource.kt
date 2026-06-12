@@ -14,7 +14,7 @@ object TrainerDataSource {
             trainerClass = TrainerClass.GYM_LEADER,
             team = listOf(
                 TrainerPastamon(pastamonId = "10", level = 12, moves = listOf("flour_puff", "dough_punch", "carb_load")), // Macaroodle
-                TrainerPastamon(pastamonId = "14", level = 14, moves = listOf("flour_puff", "wheat_whip", "tangle"))      // Linguini
+                TrainerPastamon(pastamonId = "14", level = 14, moves = listOf("flour_puff", "wheat_whip", "noodle_wrap"))      // Linguini
             ),
             defeatQuote = "Your technique is impressive! Take the Appetizer Badge!",
             prizeMoney = 1400
@@ -24,9 +24,9 @@ object TrainerDataSource {
             name = "Sous Chef Parmigiano",
             trainerClass = TrainerClass.GYM_LEADER,
             team = listOf(
-                TrainerPastamon(pastamonId = "24", level = 18, moves = listOf("cheese_throw", "melted_splash", "ring_spin")), // Tortellino
+                TrainerPastamon(pastamonId = "24", level = 18, moves = listOf("cheese_throw", "melted_splash", "string_pull")), // Tortellino
                 TrainerPastamon(pastamonId = "84", level = 19, moves = listOf("cheese_throw", "aged_assault")),               // Caciolino
-                TrainerPastamon(pastamonId = "25", level = 21, moves = listOf("fondue_wave", "pecorino_shield", "ring_spin")) // Tortelloni
+                TrainerPastamon(pastamonId = "25", level = 21, moves = listOf("fondue_wave", "pecorino_shield", "cheese_wheel")) // Tortelloni
             ),
             defeatQuote = "Magnificent! The Curdled Badge is yours!",
             prizeMoney = 2100
@@ -36,9 +36,9 @@ object TrainerDataSource {
             name = "Sous Chef Prosciutto",
             trainerClass = TrainerClass.GYM_LEADER,
             team = listOf(
-                TrainerPastamon(pastamonId = "27", level = 24, moves = listOf("meat_slap", "prosciutto_slice", "hearty_fill")), // Agnolotto
-                TrainerPastamon(pastamonId = "49", level = 25, moves = listOf("meat_slap", "ragu_rush")),                       // Cannellonite
-                TrainerPastamon(pastamonId = "28", level = 27, moves = listOf("carnivore_crunch", "guanciale_guard", "feast_mode")) // Agnolotitan
+                TrainerPastamon(pastamonId = "27", level = 24, moves = listOf("sausage_slap", "prosciutto_slash", "protein_punch")), // Agnolotto
+                TrainerPastamon(pastamonId = "49", level = 25, moves = listOf("sausage_slap", "bacon_blast")),                       // Cannellonite
+                TrainerPastamon(pastamonId = "28", level = 27, moves = listOf("carnivore_crunch", "iron_defense", "feast_frenzy")) // Agnolotitan
             ),
             defeatQuote = "Well done! Take the Carnivore Badge!",
             prizeMoney = 2700

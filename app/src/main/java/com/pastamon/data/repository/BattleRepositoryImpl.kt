@@ -1,5 +1,6 @@
 package com.pastamon.data.repository
 
+import com.pastamon.data.datasource.LearnsetDataSource
 import com.pastamon.data.datasource.TrainerDataSource
 import com.pastamon.data.local.database.dao.BattleRecordDao
 import com.pastamon.data.local.database.dao.PlayerDao
@@ -164,6 +165,10 @@ class BattleRepositoryImpl @Inject constructor(
             speciesId = selectedEncounter.speciesId,
             level = level,
             location = locationId
+        ).copy(
+            // createWild leaves moves empty; populate from the species learnset
+            // so a wild Pastamon never enters battle without usable moves
+            moves = LearnsetDataSource.getRecommendedMoveset(selectedEncounter.speciesId, level)
         )
     }
 

@@ -200,7 +200,7 @@ class NewGameViewModel @Inject constructor(
 
                 // Create starter Pastamon
                 val starterInstance = createStarterPastamon(
-                    speciesId = starter.id,
+                    speciesId = starterSpeciesId(starter.id),
                     trainerName = state.playerName.trim()
                 )
 
@@ -225,8 +225,8 @@ class NewGameViewModel @Inject constructor(
                     evSpd = 0,
                     evSpecAtk = 0,
                     evSpecDef = 0,
-                    move1 = getStarterMoves(starter.id).getOrNull(0),
-                    move2 = getStarterMoves(starter.id).getOrNull(1),
+                    move1 = starterInstance.moves.getOrNull(0),
+                    move2 = starterInstance.moves.getOrNull(1),
                     move3 = null,
                     move4 = null,
                     heldItem = null,
@@ -315,14 +315,28 @@ class NewGameViewModel @Inject constructor(
     }
 
     /**
-     * Get the starting moves for each starter.
+     * Maps a starter selection (StarterPastamon.id, menu slot 1-3) to its
+     * Pastadex species id. Slots 2 and 3 are Raviolito (#4) and Pennette (#7);
+     * dex numbers 2 and 3 are Spaghettini's evolutions.
+     */
+    private fun starterSpeciesId(starterId: Int): Int {
+        return when (starterId) {
+            1 -> 1 // Spaghettini
+            2 -> 4 // Raviolito
+            3 -> 7 // Pennette
+            else -> 1
+        }
+    }
+
+    /**
+     * Get the starting moves for each starter, keyed by Pastadex species id.
      * These must match move IDs in MoveDataSource.
      */
     private fun getStarterMoves(speciesId: Int): List<String> {
         return when (speciesId) {
             1 -> listOf("flour_puff", "wheat_whip") // Spaghettini - Wheat moves
-            2 -> listOf("cheese_throw", "pecorino_shield") // Raviolito - Cheese moves
-            3 -> listOf("dough_punch", "ember_toss") // Pennette - Wheat/Fire moves
+            4 -> listOf("cheese_throw", "pecorino_shield") // Raviolito - Cheese moves
+            7 -> listOf("dough_punch", "ember_toss") // Pennette - Wheat/Fire moves
             else -> listOf("flour_puff", "cheese_throw")
         }
     }

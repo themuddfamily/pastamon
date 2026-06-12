@@ -34,6 +34,7 @@ object MoveDataSource {
             addAll(airMoves)
             addAll(sauceApplicationMoves)
             addAll(statusUtilityMoves)
+            addAll(fallbackMoves)
         }
     }
 
@@ -1992,6 +1993,26 @@ object MoveDataSource {
             ),
             description = "Badly poisons the target. Damage increases each turn.",
             makesContact = false
+        )
+    )
+
+    // ==================== FALLBACK MOVES ====================
+
+    /**
+     * Last-resort move used when a Pastamon has no other usable moves
+     * (e.g. all PP depleted). Looked up by id in AITrainer.getStruggleMove.
+     */
+    private val fallbackMoves = listOf(
+        Move(
+            id = "struggle",
+            name = "Struggle",
+            type = PastamonType.WHEAT,
+            category = MoveCategory.PHYSICAL,
+            power = 50,
+            accuracy = 100,
+            pp = 1,
+            description = "A desperate attack used when all PP is depleted.",
+            makesContact = true
         )
     )
 }

@@ -1,5 +1,7 @@
 package com.pastamon.data.repository
 
+import com.pastamon.data.datasource.LearnsetDataSource
+import com.pastamon.data.datasource.MoveDataSource
 import com.pastamon.data.local.database.dao.PastamonDao
 import com.pastamon.data.local.database.entities.SavedPastamonEntity
 import com.pastamon.domain.model.pastamon.PastamonInstance
@@ -42,7 +44,14 @@ class PastamonRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updatePastamon(pastamon: PastamonInstance) {
-        val entity = pastamon.toEntity()
+        // toEntity() defaults to storage (isInParty = false); preserve the
+        // existing party membership so updates (healing, move reordering, ...)
+        // don't silently remove a Pastamon from the party.
+        val existing = pastamonDao.getById(pastamon.id)
+        val entity = pastamon.toEntity().copy(
+            isInParty = existing?.isInParty ?: false,
+            partyPosition = existing?.partyPosition
+        )
         pastamonDao.update(entity)
     }
 
@@ -88,7 +97,14 @@ class PastamonRepositoryImpl @Inject constructor(
      * Maps a SavedPastamonEntity to a PastamonInstance domain model.
      */
     private fun SavedPastamonEntity.toDomain(): PastamonInstance {
-        val moves = listOfNotNull(move1, move2, move3, move4)
+        // Drop move ids that don't exist in the move catalog (e.g. from an old
+        // save written before an id rename). If none survive, fall back to the
+        // species' learnset so a Pastamon never reaches battle with zero moves.
+        val savedMoves = listOfNotNull(move1, move2, move3, move4)
+            .filter { MoveDataSource.getById(it) != null }
+        val moves = savedMoves.ifEmpty {
+            LearnsetDataSource.getRecommendedMoveset(speciesId, level)
+        }
 
         return PastamonInstance(
             id = id,
