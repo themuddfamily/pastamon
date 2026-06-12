@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Simple pasta bowl icon -->
+
+    <!-- Bowl -->
+    <path
+        android:fillColor="#D4A574"
+        android:pathData="M24,55 L24,70 Q24,80 54,80 Q84,80 84,70 L84,55 Q84,45 54,45 Q24,45 24,55 Z" />
+
+    <!-- Bowl rim highlight -->
+    <path
+        android:fillColor="#B8956A"
+        android:pathData="M24,55 Q24,45 54,45 Q84,45 84,55 Q84,62 54,62 Q24,62 24,55 Z" />
+
+    <!-- Spaghetti strand 1 -->
+    <path
+        android:strokeColor="#F5DEB3"
+        android:strokeWidth="3"
+        android:pathData="M38,52 Q44,35 54,38 Q64,41 58,52" />
+
+    <!-- Spaghetti strand 2 -->
+    <path
+        android:strokeColor="#F5DEB3"
+        android:strokeWidth="3"
+        android:pathData="M48,50 Q56,32 66,36 Q76,40 68,52" />
+
+    <!-- Tomato dot 1 -->
+    <path
+        android:fillColor="#F44336"
+        android:pathData="M42,58 m-4,0 a4,4 0 1,1 8,0 a4,4 0 1,1 -8,0" />
+
+    <!-- Tomato dot 2 -->
+    <path
+        android:fillColor="#F44336"
+        android:pathData="M54,56 m-5,0 a5,5 0 1,1 10,0 a5,5 0 1,1 -10,0" />
+
+    <!-- Tomato dot 3 -->
+    <path
+        android:fillColor="#F44336"
+        android:pathData="M66,59 m-4,0 a4,4 0 1,1 8,0 a4,4 0 1,1 -8,0" />
+
+</vector>
