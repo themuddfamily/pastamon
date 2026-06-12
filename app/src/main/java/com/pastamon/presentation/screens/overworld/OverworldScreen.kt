@@ -34,6 +34,9 @@ import com.pastamon.engine.world.NPCState
 import com.pastamon.engine.world.SkyTint
 import com.pastamon.engine.world.Tile
 import com.pastamon.engine.world.TileMap
+import com.pastamon.presentation.components.overworld.HairStyle
+import com.pastamon.presentation.components.overworld.SpriteAccessory
+import com.pastamon.presentation.components.overworld.drawShadedCharacter
 import com.pastamon.presentation.navigation.Screen
 import com.pastamon.presentation.navigation.navigateToBattle
 import kotlinx.coroutines.flow.collectLatest
@@ -266,7 +269,7 @@ private fun GameWorldView(
         // Draw player (always centered, camera follows animated position)
         val playerScreenX = (viewportTilesX / 2f) * tileSize
         val playerScreenY = (viewportTilesY / 2f) * tileSize - (walkBob * tileSize * 0.1f)
-        drawPlayer(playerScreenX, playerScreenY, tileSize, uiState.playerFacing)
+        drawPlayer(playerScreenX, playerScreenY, tileSize, uiState.playerFacing, isMoving, walkBob * 0.5f)
 
         // Draw time of day overlay
         if (skyTint.alpha > 0f) {
@@ -410,94 +413,133 @@ private fun DrawScope.drawSignOverlay(x: Float, y: Float, size: Float) {
     )
 }
 
-private fun DrawScope.drawPlayer(x: Float, y: Float, size: Float, facing: Direction) {
-    // Player body (red circle)
-    drawCircle(
-        color = Color.Red,
-        radius = size * 0.35f,
-        center = Offset(x + size / 2, y + size / 2)
-    )
+/** Static appearance for a rendered overworld human (no per-frame allocation). */
+private data class NpcRenderStyle(
+    val skin: Color,
+    val hair: Color,
+    val outfit: Color,
+    val hairStyle: HairStyle,
+    val accessories: List<SpriteAccessory>,
+    val accent: Color
+)
 
-    // Player outline
-    drawCircle(
-        color = Color.DarkGray,
-        radius = size * 0.35f,
-        center = Offset(x + size / 2, y + size / 2),
-        style = Stroke(width = 2f)
-    )
+private val GymLeaderStyle = NpcRenderStyle(
+    skin = Color(0xFFC68642), hair = Color(0xFF2C1810), outfit = Color(0xFFFFD700),
+    hairStyle = HairStyle.SHORT,
+    accessories = listOf(SpriteAccessory.CHEF_HAT, SpriteAccessory.BADGE),
+    accent = Color(0xFFFAF6EC)
+)
+private val ShopkeeperStyle = NpcRenderStyle(
+    skin = Color(0xFFE8B796), hair = Color(0xFF4A3728), outfit = Color(0xFF66BB6A),
+    hairStyle = HairStyle.SHORT, accessories = listOf(SpriteAccessory.APRON),
+    accent = Color(0xFFF2E8D5)
+)
+private val NurseStyle = NpcRenderStyle(
+    skin = Color(0xFFFFDBB4), hair = Color(0xFFF48FB1), outfit = Color(0xFFFF69B4),
+    hairStyle = HairStyle.LONG, accessories = listOf(SpriteAccessory.APRON),
+    accent = Color(0xFFFFFBFC)
+)
+private val RivalStyle = NpcRenderStyle(
+    skin = Color(0xFFFFDBB4), hair = Color(0xFFB55239), outfit = Color(0xFFFFA500),
+    hairStyle = HairStyle.SPIKY, accessories = emptyList(),
+    accent = Color(0xFFF5EFE2)
+)
+private val GruntStyle = NpcRenderStyle(
+    skin = Color(0xFFE8B796), hair = Color(0xFF2C1810), outfit = Color(0xFF7B1FA2),
+    hairStyle = HairStyle.SHORT,
+    accessories = listOf(SpriteAccessory.BEANIE, SpriteAccessory.EMBLEM),
+    accent = Color(0xFF263238)
+)
+private val TrainerStyle = NpcRenderStyle(
+    skin = Color(0xFFFFDBB4), hair = Color(0xFF8B4513), outfit = Color(0xFF2196F3),
+    hairStyle = HairStyle.SPIKY, accessories = listOf(SpriteAccessory.CAP),
+    accent = Color(0xFFD84338)
+)
+private val VillagerStyle = NpcRenderStyle(
+    skin = Color(0xFFFFDBB4), hair = Color(0xFF4A3728), outfit = Color(0xFF43A047),
+    hairStyle = HairStyle.SHORT, accessories = emptyList(),
+    accent = Color(0xFFF5EFE2)
+)
+private val NonnaStyle = NpcRenderStyle(
+    skin = Color(0xFFE8B796), hair = Color(0xFFD4D4D4), outfit = Color(0xFF8B4513),
+    hairStyle = HairStyle.BUN, accessories = listOf(SpriteAccessory.APRON),
+    accent = Color(0xFFF2E8D5)
+)
+private val MomStyle = NpcRenderStyle(
+    skin = Color(0xFFFFDBB4), hair = Color(0xFF4A3728), outfit = Color(0xFFFF69B4),
+    hairStyle = HairStyle.LONG, accessories = listOf(SpriteAccessory.APRON),
+    accent = Color(0xFFFFF4F7)
+)
+private val ProfessorStyle = NpcRenderStyle(
+    skin = Color(0xFFFFDBB4), hair = Color(0xFF2C1810), outfit = Color(0xFFF2F2F2),
+    hairStyle = HairStyle.SHORT, accessories = listOf(SpriteAccessory.GLASSES),
+    accent = Color(0xFFE8E2D6)
+)
 
-    // Direction indicator (white dot showing facing direction)
-    val indicatorOffset = when (facing) {
-        Direction.UP -> Offset(0f, -size * 0.2f)
-        Direction.DOWN -> Offset(0f, size * 0.2f)
-        Direction.LEFT -> Offset(-size * 0.2f, 0f)
-        Direction.RIGHT -> Offset(size * 0.2f, 0f)
+private fun npcRenderStyleFor(npc: NPC): NpcRenderStyle {
+    val spriteId = npc.spriteId.lowercase()
+    val trainerClass = npc.trainerInfo?.trainerClass?.lowercase() ?: ""
+    return when {
+        spriteId.contains("nonna") -> NonnaStyle
+        spriteId.contains("mom") -> MomStyle
+        spriteId.contains("professor") || trainerClass.contains("professor") -> ProfessorStyle
+        trainerClass.contains("gym") || trainerClass.contains("leader") -> GymLeaderStyle
+        trainerClass.contains("shop") || trainerClass.contains("keeper") -> ShopkeeperStyle
+        trainerClass.contains("heal") || trainerClass.contains("nurse") -> NurseStyle
+        trainerClass.contains("rival") -> RivalStyle
+        trainerClass.contains("grunt") || trainerClass.contains("admin") || trainerClass.contains("team") -> GruntStyle
+        npc.trainerInfo != null -> TrainerStyle
+        else -> VillagerStyle
     }
+}
 
-    drawCircle(
-        color = Color.White,
-        radius = size * 0.1f,
-        center = Offset(
-            x + size / 2 + indicatorOffset.x,
-            y + size / 2 + indicatorOffset.y
-        )
+private fun DrawScope.drawPlayer(
+    x: Float,
+    y: Float,
+    size: Float,
+    facing: Direction,
+    isMoving: Boolean = false,
+    walkPhase: Float = 0f
+) {
+    drawShadedCharacter(
+        topLeft = Offset(x, y),
+        cellSize = size,
+        direction = facing,
+        skin = Color(0xFFFFDBB4),
+        hair = Color(0xFF4A3728),
+        outfit = Color(0xFFE53935),
+        walkPhase = walkPhase,
+        isMoving = isMoving,
+        hairStyle = HairStyle.SHORT
     )
 }
 
 private fun DrawScope.drawNPC(npc: NPC, x: Float, y: Float, size: Float) {
-    // Different colors based on NPC type (determined by trainerInfo)
-    val isTrainer = npc.trainerInfo != null
-    val trainerClass = npc.trainerInfo?.trainerClass?.lowercase() ?: ""
+    val style = npcRenderStyleFor(npc)
 
-    val bodyColor = when {
-        trainerClass.contains("gym") || trainerClass.contains("leader") -> Color(0xFFFFD700) // Gold
-        trainerClass.contains("shop") || trainerClass.contains("keeper") -> Color(0xFF90EE90) // Light green
-        trainerClass.contains("heal") || trainerClass.contains("nurse") -> Color(0xFFFF69B4) // Pink
-        trainerClass.contains("rival") -> Color(0xFFFFA500) // Orange
-        trainerClass.contains("grunt") || trainerClass.contains("admin") || trainerClass.contains("team") -> Color(0xFF800080) // Purple
-        isTrainer -> Color.Blue
-        else -> Color.Green
-    }
-
-    // NPC body
-    drawCircle(
-        color = bodyColor,
-        radius = size * 0.35f,
-        center = Offset(x + size / 2, y + size / 2)
+    drawShadedCharacter(
+        topLeft = Offset(x, y),
+        cellSize = size,
+        direction = npc.facingDirection,
+        skin = style.skin,
+        hair = style.hair,
+        outfit = style.outfit,
+        hairStyle = style.hairStyle,
+        accessories = style.accessories,
+        accent = style.accent
     )
 
-    // NPC outline
-    drawCircle(
-        color = Color.DarkGray,
-        radius = size * 0.35f,
-        center = Offset(x + size / 2, y + size / 2),
-        style = Stroke(width = 2f)
-    )
-
-    // Direction indicator
-    val facing = npc.facingDirection
-    val indicatorOffset = when (facing) {
-        Direction.UP -> Offset(0f, -size * 0.2f)
-        Direction.DOWN -> Offset(0f, size * 0.2f)
-        Direction.LEFT -> Offset(-size * 0.2f, 0f)
-        Direction.RIGHT -> Offset(size * 0.2f, 0f)
-    }
-
-    drawCircle(
-        color = Color.White,
-        radius = size * 0.1f,
-        center = Offset(
-            x + size / 2 + indicatorOffset.x,
-            y + size / 2 + indicatorOffset.y
-        )
-    )
-
-    // Trainer exclamation indicator
-    if (isTrainer) {
+    // Trainer alert marker (kept from the previous design, with a soft glint).
+    if (npc.trainerInfo != null) {
         drawCircle(
-            color = Color.Yellow,
-            radius = size * 0.08f,
-            center = Offset(x + size * 0.8f, y + size * 0.2f)
+            color = Color(0xFFFFC93C),
+            radius = size * 0.07f,
+            center = Offset(x + size * 0.84f, y + size * 0.14f)
+        )
+        drawCircle(
+            color = Color.White.copy(alpha = 0.75f),
+            radius = size * 0.022f,
+            center = Offset(x + size * 0.82f, y + size * 0.12f)
         )
     }
 }

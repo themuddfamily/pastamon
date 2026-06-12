@@ -2,15 +2,10 @@ package com.pastamon.presentation.components.overworld
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -23,7 +18,10 @@ import kotlin.math.*
 
 /**
  * Player sprite for overworld display.
- * Renders a simple character that changes appearance based on direction.
+ * Renders a fully shaded, 3D-style character that changes appearance based on
+ * direction (front/back/side), walk animation, and the player's customization
+ * choices. The drawing itself lives in [drawShadedCharacter] (SpriteShading.kt)
+ * and is shared with NPCs and the character-creation preview for a cohesive look.
  */
 @Composable
 fun PlayerSprite(
@@ -37,7 +35,7 @@ fun PlayerSprite(
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "player_anim")
 
-    // Walking animation
+    // Walking animation (continuous 0..1 phase; limbs swing on a sine wave).
     val walkCycle by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -48,183 +46,111 @@ fun PlayerSprite(
         label = "walk"
     )
 
-    val currentFrame = if (isMoving) (walkCycle * 4).toInt() % 4 else 0
-
-    // Color palettes
-    val skinColors = listOf(
-        Color(0xFFFFDBB4), // Light
-        Color(0xFFE8B796), // Medium
-        Color(0xFFC68642), // Tan
-        Color(0xFF8D5524)  // Dark
-    )
-
-    val hairColors = listOf(
-        Color(0xFF2C1810), // Black
-        Color(0xFF4A3728), // Dark Brown
-        Color(0xFF8B4513), // Brown
-        Color(0xFFD4A76A), // Blonde
-        Color(0xFFB22222), // Red
-        Color(0xFF4169E1)  // Blue (fun option)
-    )
-
-    val outfitColors = listOf(
-        Color(0xFF2196F3), // Blue
-        Color(0xFFF44336), // Red
-        Color(0xFF4CAF50), // Green
-        Color(0xFFFF9800), // Orange
-        Color(0xFF9C27B0), // Purple
-        Color(0xFF607D8B)  // Gray
-    )
-
-    val skin = skinColors.getOrElse(skinTone % skinColors.size) { skinColors[0] }
-    val hair = hairColors.getOrElse(hairColor % hairColors.size) { hairColors[0] }
-    val outfit = outfitColors.getOrElse(outfitColor % outfitColors.size) { outfitColors[0] }
+    // Palettes aligned with the SkinTone / HairColor enums used at character
+    // creation, so saved appearance ordinals map to the same colors.
+    val skin = PlayerSkinColors.getOrElse(skinTone % PlayerSkinColors.size) { PlayerSkinColors[0] }
+    val hair = PlayerHairColors.getOrElse(hairColor % PlayerHairColors.size) { PlayerHairColors[0] }
+    val outfit = PlayerOutfitColors.getOrElse(outfitColor % PlayerOutfitColors.size) { PlayerOutfitColors[0] }
 
     Canvas(modifier = modifier.size(size)) {
-        drawPlayerCharacter(
+        drawShadedCharacter(
+            topLeft = Offset.Zero,
+            cellSize = this.size.minDimension,
             direction = direction,
-            frame = currentFrame,
             skin = skin,
             hair = hair,
-            outfit = outfit
+            outfit = outfit,
+            walkPhase = walkCycle,
+            isMoving = isMoving,
+            hairStyle = HairStyle.SHORT
         )
     }
 }
 
-private fun DrawScope.drawPlayerCharacter(
-    direction: Direction,
-    frame: Int,
-    skin: Color,
-    hair: Color,
-    outfit: Color
-) {
-    val w = size.width
-    val h = size.height
+/** Skin colors matching SkinTone enum ordinals (Light..Dark). */
+private val PlayerSkinColors = listOf(
+    Color(0xFFFFE0BD), // Light
+    Color(0xFFE5BA8E), // Medium Light
+    Color(0xFFD4A574), // Medium
+    Color(0xFFA67C52), // Medium Dark
+    Color(0xFF8D5524)  // Dark
+)
 
-    // Shadow
-    drawOval(
-        color = Color.Black.copy(alpha = 0.3f),
-        topLeft = Offset(w * 0.15f, h * 0.85f),
-        size = Size(w * 0.7f, h * 0.12f)
+/** Hair colors matching HairColor enum ordinals. */
+private val PlayerHairColors = listOf(
+    Color(0xFF1A1A1A), // Black
+    Color(0xFF5C4033), // Brown
+    Color(0xFFE8C99B), // Blonde
+    Color(0xFFB55239), // Red
+    Color(0xFF9E9E9E), // Gray
+    Color(0xFF5C6BC0), // Blue
+    Color(0xFFF48FB1)  // Pink
+)
+
+private val PlayerOutfitColors = listOf(
+    Color(0xFF2196F3), // Blue
+    Color(0xFFF44336), // Red
+    Color(0xFF4CAF50), // Green
+    Color(0xFFFF9800), // Orange
+    Color(0xFF9C27B0), // Purple
+    Color(0xFF607D8B)  // Gray
+)
+
+/** Full visual description of an NPC sprite variant. */
+private data class NpcLook(
+    val skin: Color,
+    val hair: Color,
+    val outfit: Color,
+    val hairStyle: HairStyle,
+    val accessories: List<SpriteAccessory>,
+    val accent: Color
+)
+
+private fun npcLookFor(spriteId: String): NpcLook = when {
+    spriteId.contains("nonna") -> NpcLook(
+        skin = Color(0xFFE8B796), hair = Color(0xFFD4D4D4), outfit = Color(0xFF8B4513),
+        hairStyle = HairStyle.BUN, accessories = listOf(SpriteAccessory.APRON),
+        accent = Color(0xFFF2E8D5)
     )
-
-    // Body/outfit
-    val outfitWidth = w * 0.6f
-    val outfitHeight = h * 0.4f
-    val bodyX = (w - outfitWidth) / 2
-    val bodyY = h * 0.45f
-
-    // Legs (animated when walking)
-    val legOffset = if (frame % 2 == 0) w * 0.05f else -w * 0.05f
-    val leftLegX = w * 0.3f + (if (frame == 1 || frame == 2) legOffset else 0f)
-    val rightLegX = w * 0.55f + (if (frame == 0 || frame == 3) legOffset else 0f)
-
-    drawRoundRect(
-        color = outfit.copy(red = outfit.red * 0.7f, green = outfit.green * 0.7f, blue = outfit.blue * 0.7f),
-        topLeft = Offset(leftLegX, h * 0.75f),
-        size = Size(w * 0.15f, h * 0.15f),
-        cornerRadius = CornerRadius(w * 0.05f)
+    spriteId.contains("mom") -> NpcLook(
+        skin = Color(0xFFFFDBB4), hair = Color(0xFF4A3728), outfit = Color(0xFFFF69B4),
+        hairStyle = HairStyle.LONG, accessories = listOf(SpriteAccessory.APRON),
+        accent = Color(0xFFFFF4F7)
     )
-    drawRoundRect(
-        color = outfit.copy(red = outfit.red * 0.7f, green = outfit.green * 0.7f, blue = outfit.blue * 0.7f),
-        topLeft = Offset(rightLegX, h * 0.75f),
-        size = Size(w * 0.15f, h * 0.15f),
-        cornerRadius = CornerRadius(w * 0.05f)
+    spriteId.contains("professor") -> NpcLook(
+        skin = Color(0xFFFFDBB4), hair = Color(0xFF2C1810), outfit = Color(0xFFF2F2F2),
+        hairStyle = HairStyle.SHORT, accessories = listOf(SpriteAccessory.GLASSES),
+        accent = Color(0xFFE8E2D6)
     )
-
-    // Body
-    drawRoundRect(
-        color = outfit,
-        topLeft = Offset(bodyX, bodyY),
-        size = Size(outfitWidth, outfitHeight),
-        cornerRadius = CornerRadius(w * 0.1f)
+    spriteId.contains("gym") -> NpcLook(
+        skin = Color(0xFFC68642), hair = Color(0xFF2C1810), outfit = Color(0xFFFFD700),
+        hairStyle = HairStyle.SHORT,
+        accessories = listOf(SpriteAccessory.CHEF_HAT, SpriteAccessory.BADGE),
+        accent = Color(0xFFFAF6EC)
     )
-
-    // Head
-    val headSize = w * 0.5f
-    val headX = (w - headSize) / 2
-    val headY = h * 0.1f
-
-    drawOval(
-        color = skin,
-        topLeft = Offset(headX, headY),
-        size = Size(headSize, headSize * 1.1f)
+    spriteId.contains("trainer") -> NpcLook(
+        skin = Color(0xFFFFDBB4), hair = Color(0xFF8B4513), outfit = Color(0xFF2196F3),
+        hairStyle = HairStyle.SPIKY, accessories = listOf(SpriteAccessory.CAP),
+        accent = Color(0xFFD84338)
     )
-
-    // Hair based on direction
-    when (direction) {
-        Direction.DOWN -> {
-            // Front-facing hair
-            drawArc(
-                color = hair,
-                startAngle = 180f,
-                sweepAngle = 180f,
-                useCenter = true,
-                topLeft = Offset(headX - w * 0.02f, headY - h * 0.02f),
-                size = Size(headSize + w * 0.04f, headSize * 0.7f)
-            )
-            // Face (eyes)
-            drawCircle(color = Color.White, radius = w * 0.06f, center = Offset(w * 0.35f, h * 0.3f))
-            drawCircle(color = Color.White, radius = w * 0.06f, center = Offset(w * 0.65f, h * 0.3f))
-            drawCircle(color = Color.Black, radius = w * 0.03f, center = Offset(w * 0.35f, h * 0.31f))
-            drawCircle(color = Color.Black, radius = w * 0.03f, center = Offset(w * 0.65f, h * 0.31f))
-        }
-        Direction.UP -> {
-            // Back of head/hair
-            drawOval(
-                color = hair,
-                topLeft = Offset(headX - w * 0.02f, headY - h * 0.02f),
-                size = Size(headSize + w * 0.04f, headSize * 1.15f)
-            )
-        }
-        Direction.LEFT -> {
-            // Side view - left
-            drawArc(
-                color = hair,
-                startAngle = 90f,
-                sweepAngle = 180f,
-                useCenter = true,
-                topLeft = Offset(headX, headY - h * 0.02f),
-                size = Size(headSize * 0.7f, headSize * 1.1f)
-            )
-            // Side eye
-            drawCircle(color = Color.White, radius = w * 0.05f, center = Offset(w * 0.38f, h * 0.28f))
-            drawCircle(color = Color.Black, radius = w * 0.025f, center = Offset(w * 0.36f, h * 0.29f))
-        }
-        Direction.RIGHT -> {
-            // Side view - right
-            drawArc(
-                color = hair,
-                startAngle = 270f,
-                sweepAngle = 180f,
-                useCenter = true,
-                topLeft = Offset(w * 0.3f, headY - h * 0.02f),
-                size = Size(headSize * 0.7f, headSize * 1.1f)
-            )
-            // Side eye
-            drawCircle(color = Color.White, radius = w * 0.05f, center = Offset(w * 0.62f, h * 0.28f))
-            drawCircle(color = Color.Black, radius = w * 0.025f, center = Offset(w * 0.64f, h * 0.29f))
-        }
-    }
-
-    // Arms (simple)
-    val armY = h * 0.5f
-    drawRoundRect(
-        color = skin,
-        topLeft = Offset(w * 0.1f, armY),
-        size = Size(w * 0.12f, h * 0.2f),
-        cornerRadius = CornerRadius(w * 0.05f)
+    spriteId.contains("overcooked") -> NpcLook(
+        skin = Color(0xFFE8B796), hair = Color(0xFF2C1810), outfit = Color(0xFF424242),
+        hairStyle = HairStyle.SHORT,
+        accessories = listOf(SpriteAccessory.BEANIE, SpriteAccessory.EMBLEM),
+        accent = Color(0xFF263238)
     )
-    drawRoundRect(
-        color = skin,
-        topLeft = Offset(w * 0.78f, armY),
-        size = Size(w * 0.12f, h * 0.2f),
-        cornerRadius = CornerRadius(w * 0.05f)
+    else -> NpcLook(
+        skin = Color(0xFFFFDBB4), hair = Color(0xFF4A3728), outfit = Color(0xFF607D8B),
+        hairStyle = HairStyle.SHORT, accessories = emptyList(),
+        accent = Color(0xFFF5EFE2)
     )
 }
 
 /**
- * NPC sprite for overworld display.
+ * NPC sprite for overworld display. Each NPC type keeps a distinct silhouette
+ * and outfit: nonna (gray bun + apron), mom (long hair + pink apron),
+ * professor (lab coat + glasses), gym leader (chef hat + gold + badge),
+ * trainer (red cap + spiky hair), Team Overcooked (beanie + emblem).
  */
 @Composable
 fun NPCSprite(
@@ -234,18 +160,7 @@ fun NPCSprite(
     size: Dp = 32.dp,
     isMoving: Boolean = false
 ) {
-    // Different NPC types based on spriteId
-    val (skin, hair, outfit) = remember(spriteId) {
-        when {
-            spriteId.contains("nonna") -> Triple(Color(0xFFE8B796), Color(0xFFD4D4D4), Color(0xFF8B4513))
-            spriteId.contains("mom") -> Triple(Color(0xFFFFDBB4), Color(0xFF4A3728), Color(0xFFFF69B4))
-            spriteId.contains("professor") -> Triple(Color(0xFFFFDBB4), Color(0xFF2C1810), Color(0xFFFFFFFF))
-            spriteId.contains("gym") -> Triple(Color(0xFFC68642), Color(0xFF2C1810), Color(0xFFFFD700))
-            spriteId.contains("trainer") -> Triple(Color(0xFFFFDBB4), Color(0xFF8B4513), Color(0xFF2196F3))
-            spriteId.contains("overcooked") -> Triple(Color(0xFFE8B796), Color(0xFF2C1810), Color(0xFF424242))
-            else -> Triple(Color(0xFFFFDBB4), Color(0xFF4A3728), Color(0xFF607D8B))
-        }
-    }
+    val look = remember(spriteId) { npcLookFor(spriteId) }
 
     val infiniteTransition = rememberInfiniteTransition(label = "npc_anim")
     val walkCycle by infiniteTransition.animateFloat(
@@ -258,34 +173,20 @@ fun NPCSprite(
         label = "npc_walk"
     )
 
-    val currentFrame = if (isMoving) (walkCycle * 4).toInt() % 4 else 0
-
     Canvas(modifier = modifier.size(size)) {
-        drawPlayerCharacter(
+        drawShadedCharacter(
+            topLeft = Offset.Zero,
+            cellSize = this.size.minDimension,
             direction = direction,
-            frame = currentFrame,
-            skin = skin,
-            hair = hair,
-            outfit = outfit
+            skin = look.skin,
+            hair = look.hair,
+            outfit = look.outfit,
+            walkPhase = walkCycle,
+            isMoving = isMoving,
+            hairStyle = look.hairStyle,
+            accessories = look.accessories,
+            accent = look.accent
         )
-
-        // Special decorations for certain NPCs
-        if (spriteId.contains("gym")) {
-            // Badge/medal
-            drawCircle(
-                color = Color(0xFFFFD700),
-                radius = size.toPx() * 0.08f,
-                center = Offset(size.toPx() * 0.7f, size.toPx() * 0.55f)
-            )
-        }
-        if (spriteId.contains("overcooked")) {
-            // Team Overcooked emblem
-            drawCircle(
-                color = Color(0xFFFF5722),
-                radius = size.toPx() * 0.06f,
-                center = Offset(size.toPx() * 0.5f, size.toPx() * 0.52f)
-            )
-        }
     }
 }
 

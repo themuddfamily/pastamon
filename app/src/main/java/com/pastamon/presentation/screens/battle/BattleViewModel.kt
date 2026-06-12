@@ -473,6 +473,7 @@ class BattleViewModel @Inject constructor(
     // Extension function to convert BattleEngine.BattlePastamon to UI model
     private fun BattleEngine.BattlePastamon.toUiModel(): BattlePastamonUi {
         return BattlePastamonUi(
+            speciesId = species.id,
             name = species.name,
             level = level,
             currentHp = currentHp,
@@ -508,6 +509,7 @@ sealed class BattleUiEvent {
 }
 
 data class BattlePastamonUi(
+    val speciesId: Int,
     val name: String,
     val level: Int,
     val currentHp: Int,

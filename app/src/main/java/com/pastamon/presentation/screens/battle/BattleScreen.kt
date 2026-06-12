@@ -49,12 +49,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.pastamon.data.datasource.PastamonDataSource
 import com.pastamon.domain.model.battle.MoveCategory
 import com.pastamon.domain.model.battle.SauceCoat
 import com.pastamon.domain.model.battle.SauceType
@@ -617,7 +619,8 @@ private fun TypeBadge(
 }
 
 /**
- * Pastamon sprite placeholder.
+ * Battle sprite: renders the species' procedural shaded sprite.
+ * The player's Pastamon (back view) is mirrored so it reads as facing away.
  */
 @Composable
 private fun PastamonSprite(
@@ -625,35 +628,32 @@ private fun PastamonSprite(
     isBackSprite: Boolean,
     modifier: Modifier = Modifier
 ) {
-    // TODO: Load actual sprite from resources or URL
-    val typeColor = if (pastamon.types.isNotEmpty()) {
-        TypeColors.getColor(pastamon.types.first())
-    } else {
-        MaterialTheme.colorScheme.primary
+    val species = remember(pastamon.speciesId) {
+        PastamonDataSource.getById(pastamon.speciesId)
     }
 
-    Box(
-        modifier = modifier
-            .clip(CircleShape)
-            .background(typeColor.copy(alpha = 0.3f))
-            .border(3.dp, typeColor, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = if (isBackSprite) "BACK" else "FRONT",
-                style = MaterialTheme.typography.labelSmall,
-                color = typeColor.copy(alpha = 0.5f)
-            )
-            Text(
-                text = pastamon.name.take(3).uppercase(),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = typeColor
-            )
+    if (species != null) {
+        com.pastamon.presentation.components.pastamon.PastamonSprite(
+            species = species,
+            size = if (isBackSprite) 140.dp else 120.dp,
+            isBattleSprite = true,
+            modifier = modifier.graphicsLayer {
+                if (isBackSprite) scaleX = -1f
+            }
+        )
+    } else {
+        // Unknown species: fall back to a type-tinted disc
+        val typeColor = if (pastamon.types.isNotEmpty()) {
+            TypeColors.getColor(pastamon.types.first())
+        } else {
+            MaterialTheme.colorScheme.primary
         }
+        Box(
+            modifier = modifier
+                .clip(CircleShape)
+                .background(typeColor.copy(alpha = 0.3f))
+                .border(3.dp, typeColor, CircleShape)
+        )
     }
 }
 
@@ -1180,6 +1180,7 @@ private fun BattleEndDisplay(
 @Composable
 private fun BattleScreenPreview() {
     val previewPlayer = BattlePastamonUi(
+        speciesId = 1,
         name = "Spaghettini",
         level = 25,
         currentHp = 65,
@@ -1194,6 +1195,7 @@ private fun BattleScreenPreview() {
         playerTeam = listOf(
             previewPlayer,
             BattlePastamonUi(
+                speciesId = 30,
                 name = "Fusillux",
                 level = 22,
                 currentHp = 0,
@@ -1206,6 +1208,7 @@ private fun BattleScreenPreview() {
         ),
         playerActiveIndex = 0,
         enemyPastamon = BattlePastamonUi(
+            speciesId = 5,
             name = "Raviolion",
             level = 23,
             currentHp = 45,

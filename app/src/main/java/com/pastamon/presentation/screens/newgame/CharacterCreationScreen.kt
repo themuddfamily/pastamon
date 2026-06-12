@@ -2,6 +2,7 @@ package com.pastamon.presentation.screens.newgame
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +38,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.pastamon.domain.model.world.Direction
+import com.pastamon.presentation.components.overworld.HairStyle
+import com.pastamon.presentation.components.overworld.SpriteAccessory
+import com.pastamon.presentation.components.overworld.drawShadedCharacter
 import com.pastamon.presentation.navigation.Screen
 import com.pastamon.presentation.screens.components.common.PastaButton
 import com.pastamon.presentation.screens.components.common.PastaButtonVariant
@@ -319,8 +325,15 @@ fun CharacterCreationScreen(
     }
 }
 
+/** Chef apron worn in the creation preview ("Create Your Chef"). */
+private val PreviewAccessories = listOf(SpriteAccessory.APRON)
+
 /**
  * Preview of the player character with current customization options.
+ *
+ * Renders the same fully shaded character used on the overworld at large
+ * scale with high detail (eyelash hints, hair strands, fabric folds), so
+ * skin tone, hair color, and style choices are immediately visible.
  */
 @Composable
 private fun CharacterPreview(
@@ -340,6 +353,13 @@ private fun CharacterPreview(
         label = "hairColor"
     )
 
+    // Each style option gets a distinct hair silhouette.
+    val hairStyle = when (gender) {
+        Gender.MALE -> HairStyle.SHORT
+        Gender.FEMALE -> HairStyle.LONG
+        Gender.NON_BINARY -> HairStyle.SPIKY
+    }
+
     Card(
         modifier = Modifier.size(160.dp),
         colors = CardDefaults.cardColors(
@@ -352,34 +372,21 @@ private fun CharacterPreview(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            // Simple character representation
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                // Hair
-                Box(
-                    modifier = Modifier
-                        .size(60.dp, 30.dp)
-                        .clip(MaterialTheme.shapes.medium)
-                        .background(animatedHairColor)
-                )
-
-                // Face
-                Box(
-                    modifier = Modifier
-                        .size(50.dp)
-                        .clip(CircleShape)
-                        .background(animatedSkinColor)
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Body placeholder
-                Box(
-                    modifier = Modifier
-                        .size(40.dp, 50.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(PrimaryGolden.copy(alpha = 0.6f))
+            Canvas(modifier = Modifier.size(148.dp)) {
+                // Inset the cell so tall hair styles (spikes, bun) are not
+                // clipped by the Card shape above the canvas.
+                val cell = size.minDimension * 0.84f
+                drawShadedCharacter(
+                    topLeft = Offset((size.minDimension - cell) / 2f, size.minDimension * 0.15f),
+                    cellSize = cell,
+                    direction = Direction.DOWN,
+                    skin = animatedSkinColor,
+                    hair = animatedHairColor,
+                    outfit = PrimaryGolden,
+                    hairStyle = hairStyle,
+                    accessories = PreviewAccessories,
+                    accent = Color(0xFFFFFBF2),
+                    highDetail = true
                 )
             }
         }

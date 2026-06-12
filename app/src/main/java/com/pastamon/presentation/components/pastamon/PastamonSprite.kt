@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
@@ -27,6 +28,10 @@ import kotlin.random.Random
 /**
  * Generates a unique procedural sprite for each Pastamon species.
  * Uses the species ID as a seed to ensure consistent generation.
+ *
+ * Rendering follows the shared "soft 3D" style guide (see SpriteShading.kt):
+ * top-left key light, gradient-shaded volumes, speculars, ambient occlusion,
+ * contact shadows and warm rim light instead of flat fills and hard outlines.
  */
 @Composable
 fun PastamonSprite(
@@ -161,7 +166,13 @@ data class ShapeParams(
     val hasTail: Boolean,
     val hasWings: Boolean,
     val numSpikes: Int,
-    val decorationStyle: Int
+    val decorationStyle: Int,
+    // Face/detail variation (per-species, seed-driven)
+    val eyeScale: Float,
+    val eyeSpacingScale: Float,
+    val expression: Int,
+    val pupilScale: Float,
+    val detailDensity: Float
 )
 
 enum class BodyShape {
@@ -336,6 +347,8 @@ private fun generateShapeParams(seed: Int, categoryOrdinal: Int, random: Random)
     // Legendary/Mythical have more elaborate shapes
     val isSpecial = categoryOrdinal >= 2
 
+    // NOTE: existing random draws must stay in this order so the 108 species
+    // keep their established silhouettes; new face params are drawn after.
     return ShapeParams(
         bodyShape = bodyShape,
         bodyRoundness = 0.3f + random.nextFloat() * 0.5f,
@@ -346,7 +359,12 @@ private fun generateShapeParams(seed: Int, categoryOrdinal: Int, random: Random)
         hasTail = random.nextFloat() > 0.5f,
         hasWings = isSpecial || random.nextFloat() > 0.8f,
         numSpikes = if (isSpecial) random.nextInt(3, 8) else random.nextInt(0, 4),
-        decorationStyle = seed % 5
+        decorationStyle = seed % 5,
+        eyeScale = 0.8f + random.nextFloat() * 0.5f,
+        eyeSpacingScale = 0.85f + random.nextFloat() * 0.4f,
+        expression = random.nextInt(0, 4),
+        pupilScale = 0.5f + random.nextFloat() * 0.25f,
+        detailDensity = 0.5f + random.nextFloat() * 0.5f
     )
 }
 
@@ -359,152 +377,212 @@ private fun DrawScope.drawPastamonBody(
     val centerX = size.width / 2
     val centerY = size.height / 2
     val baseRadius = minOf(size.width, size.height) * 0.35f
+    val seed = species.id
 
-    // Draw shadow
-    drawOval(
-        color = Color.Black.copy(alpha = 0.2f),
-        topLeft = Offset(centerX - baseRadius * 0.8f, centerY + baseRadius * 0.7f),
-        size = Size(baseRadius * 1.6f, baseRadius * 0.4f)
-    )
+    val primaryRamp = rampOf(colors.primary)
+    val secondaryRamp = rampOf(colors.secondary)
+    val accentRamp = rampOf(colors.accent)
+
+    // Soft contact shadow grounding the creature
+    drawContactShadow(Offset(centerX, centerY + baseRadius * 0.95f), baseRadius * 0.95f)
+
+    // Appendages that sit behind the body
+    if (shapeParams.numSpikes > 0) {
+        drawSpikes(centerX, centerY, baseRadius, accentRamp, shapeParams.numSpikes)
+    }
+    if (shapeParams.hasWings) {
+        drawWings(centerX, centerY, baseRadius, accentRamp)
+    }
+    if (shapeParams.hasTail) {
+        drawTail(centerX, centerY, baseRadius, secondaryRamp, accentRamp, seed)
+    }
 
     // Draw body based on shape type
     when (shapeParams.bodyShape) {
-        BodyShape.ROUND -> drawRoundBody(centerX, centerY, baseRadius, colors, shapeParams)
-        BodyShape.OVAL -> drawOvalBody(centerX, centerY, baseRadius, colors, shapeParams)
-        BodyShape.SQUARE -> drawSquareBody(centerX, centerY, baseRadius, colors, shapeParams)
-        BodyShape.STAR -> drawStarBody(centerX, centerY, baseRadius, colors, shapeParams)
-        BodyShape.SPIRAL -> drawSpiralBody(centerX, centerY, baseRadius, colors, shapeParams)
-        BodyShape.TUBE -> drawTubeBody(centerX, centerY, baseRadius, colors, shapeParams)
-        BodyShape.LAYERED -> drawLayeredBody(centerX, centerY, baseRadius, colors, shapeParams)
-        BodyShape.DUMPLING -> drawDumplingBody(centerX, centerY, baseRadius, colors, shapeParams)
+        BodyShape.ROUND -> drawRoundBody(centerX, centerY, baseRadius, shapeParams, primaryRamp, seed)
+        BodyShape.OVAL -> drawOvalBody(centerX, centerY, baseRadius, shapeParams, primaryRamp)
+        BodyShape.SQUARE -> drawSquareBody(centerX, centerY, baseRadius, shapeParams, primaryRamp, secondaryRamp)
+        BodyShape.STAR -> drawStarBody(centerX, centerY, baseRadius, shapeParams, primaryRamp, secondaryRamp)
+        BodyShape.SPIRAL -> drawSpiralBody(centerX, centerY, baseRadius, shapeParams, primaryRamp)
+        BodyShape.TUBE -> drawTubeBody(centerX, centerY, baseRadius, shapeParams, primaryRamp)
+        BodyShape.LAYERED -> drawLayeredBody(centerX, centerY, baseRadius, primaryRamp, secondaryRamp, accentRamp, seed)
+        BodyShape.DUMPLING -> drawDumplingBody(centerX, centerY, baseRadius, shapeParams, primaryRamp, secondaryRamp, seed)
     }
 
-    // Draw appendages
-    if (shapeParams.hasArms) {
-        drawArms(centerX, centerY, baseRadius, colors)
-    }
+    // Appendages in front of the body, each with AO at the joint
     if (shapeParams.hasLegs) {
-        drawLegs(centerX, centerY, baseRadius, colors)
+        drawLegs(centerX, centerY, baseRadius, secondaryRamp)
     }
-    if (shapeParams.hasTail) {
-        drawTail(centerX, centerY, baseRadius, colors, species.id)
-    }
-    if (shapeParams.hasWings) {
-        drawWings(centerX, centerY, baseRadius, colors)
-    }
-
-    // Draw spikes/decorations
-    if (shapeParams.numSpikes > 0) {
-        drawSpikes(centerX, centerY, baseRadius, colors, shapeParams.numSpikes)
+    if (shapeParams.hasArms) {
+        drawArms(centerX, centerY, baseRadius, secondaryRamp)
     }
 }
 
+/**
+ * ROUND: a plump dumpling sphere with soft dough folds near the crown
+ * and a dusting of flour specks on the lit side.
+ */
 private fun DrawScope.drawRoundBody(
     centerX: Float,
     centerY: Float,
     radius: Float,
-    colors: PastamonColors,
-    params: ShapeParams
+    params: ShapeParams,
+    ramp: ColorRamp,
+    seed: Int
 ) {
-    // Outline
-    drawCircle(
-        color = colors.outline,
-        radius = radius + 3f,
-        center = Offset(centerX, centerY)
+    drawShadedCircle(Offset(centerX, centerY), radius, ramp)
+
+    // Dumpling folds: embossed creases radiating over the upper body
+    val foldCount = 2 + (seed % 3)
+    for (i in 0 until foldCount) {
+        val t = (i + 0.5f) / foldCount
+        val ang = (PI * (0.30 + 0.40 * t)).toFloat()
+        val inner = Offset(centerX + cos(ang) * radius * 0.18f, centerY - sin(ang) * radius * 0.10f)
+        val outer = Offset(centerX + cos(ang) * radius * 0.70f, centerY - sin(ang) * radius * 0.62f)
+        val ctrlX = (inner.x + outer.x) / 2f + radius * 0.08f * cos(ang + 1.2f)
+        val ctrlY = (inner.y + outer.y) / 2f - radius * 0.06f
+        val fold = Path().apply {
+            moveTo(inner.x, inner.y)
+            quadraticBezierTo(ctrlX, ctrlY, outer.x, outer.y)
+        }
+        drawPath(fold, color = ramp.shade.copy(alpha = 0.50f), style = Stroke(width = radius * 0.045f, cap = StrokeCap.Round))
+        translate(radius * 0.03f, radius * 0.035f) {
+            drawPath(fold, color = ramp.highlight.copy(alpha = 0.35f), style = Stroke(width = radius * 0.030f, cap = StrokeCap.Round))
+        }
+    }
+
+    drawFlourDust(
+        Offset(centerX, centerY),
+        radius, radius,
+        seed,
+        (10 * params.detailDensity).roundToInt()
     )
 
-    // Main body with gradient
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(colors.primary, colors.secondary),
-            center = Offset(centerX - radius * 0.3f, centerY - radius * 0.3f),
-            radius = radius * 1.5f
-        ),
-        radius = radius,
-        center = Offset(centerX, centerY)
-    )
-
-    // Highlight
-    drawCircle(
-        color = Color.White.copy(alpha = 0.4f),
-        radius = radius * 0.3f,
-        center = Offset(centerX - radius * 0.3f, centerY - radius * 0.4f)
-    )
+    drawSpecular(Offset(centerX - radius * 0.38f, centerY - radius * 0.42f), radius * 0.28f, radius * 0.16f)
+    drawGlint(Offset(centerX - radius * 0.50f, centerY - radius * 0.55f), radius * 0.05f)
+    drawRimArc(Offset(centerX, centerY), radius, radius)
+    drawAO(Offset(centerX, centerY + radius * 0.28f), radius * 0.30f, radius * 0.10f, alpha = 0.10f)
 }
 
+/**
+ * OVAL: an elongated fresh-pasta body with subtle horizontal sheen bands,
+ * like a glossy egg noodle.
+ */
 private fun DrawScope.drawOvalBody(
     centerX: Float,
     centerY: Float,
     radius: Float,
-    colors: PastamonColors,
-    params: ShapeParams
+    params: ShapeParams,
+    ramp: ColorRamp
 ) {
     val width = radius * 2 * params.bodyWidth
     val height = radius * 2.5f * params.bodyHeight
+    val center = Offset(centerX, centerY)
 
-    // Outline
-    drawOval(
-        color = colors.outline,
-        topLeft = Offset(centerX - width / 2 - 3, centerY - height / 2 - 3),
-        size = Size(width + 6, height + 6)
-    )
+    drawShadedOval(center, width, height, ramp)
 
-    // Main body
-    drawOval(
-        brush = Brush.verticalGradient(
-            colors = listOf(colors.primary, colors.secondary),
-            startY = centerY - height / 2,
-            endY = centerY + height / 2
-        ),
-        topLeft = Offset(centerX - width / 2, centerY - height / 2),
-        size = Size(width, height)
-    )
+    // Subtle sheen bands across the body (clipped to the silhouette)
+    val bodyClip = Path().apply {
+        addOval(Rect(centerX - width / 2, centerY - height / 2, centerX + width / 2, centerY + height / 2))
+    }
+    clipPath(bodyClip) {
+        for (i in 0 until 3) {
+            val bandY = centerY - height * 0.28f + i * height * 0.24f
+            drawOval(
+                color = ramp.highlight.copy(alpha = 0.13f),
+                topLeft = Offset(centerX - width * 0.6f, bandY),
+                size = Size(width * 1.2f, height * 0.08f)
+            )
+        }
+    }
 
-    // Highlight
-    drawOval(
-        color = Color.White.copy(alpha = 0.3f),
-        topLeft = Offset(centerX - width * 0.3f, centerY - height * 0.35f),
-        size = Size(width * 0.4f, height * 0.2f)
-    )
+    drawSpecular(Offset(centerX - width * 0.22f, centerY - height * 0.28f), width * 0.18f, height * 0.10f)
+    drawGlint(Offset(centerX - width * 0.28f, centerY - height * 0.34f), radius * 0.045f)
+    drawRimArc(center, width / 2, height / 2)
+    drawAO(Offset(centerX, centerY + height * 0.10f), width * 0.28f, height * 0.05f, alpha = 0.10f)
 }
 
+/**
+ * SQUARE: a ravioli pillow — puffed shaded center, frilled crimped border
+ * with stitch marks pressed around the edge.
+ */
 private fun DrawScope.drawSquareBody(
     centerX: Float,
     centerY: Float,
     radius: Float,
-    colors: PastamonColors,
-    params: ShapeParams
+    params: ShapeParams,
+    ramp: ColorRamp,
+    frillRamp: ColorRamp
 ) {
-    val size = radius * 1.8f
-    val cornerRadius = size * params.bodyRoundness * 0.3f
+    val side = radius * 1.8f
+    val cornerRadius = side * params.bodyRoundness * 0.3f
 
-    // Outline
-    drawRoundRect(
-        color = colors.outline,
-        topLeft = Offset(centerX - size / 2 - 3, centerY - size / 2 - 3),
-        size = Size(size + 6, size + 6),
-        cornerRadius = CornerRadius(cornerRadius)
+    // Crimped frill border (slightly larger, in the secondary color)
+    drawShadedRoundRect(
+        topLeft = Offset(centerX - side * 0.56f, centerY - side * 0.56f),
+        size = Size(side * 1.12f, side * 1.12f),
+        cornerRadius = CornerRadius(cornerRadius + side * 0.05f),
+        ramp = frillRamp
     )
 
-    // Main body
+    // Stitch marks pressed across the frill on all four edges
+    val stitchColor = frillRamp.dark.copy(alpha = 0.45f)
+    val stitchCount = (5 * params.detailDensity).roundToInt().coerceAtLeast(3)
+    val stitchWidth = side * 0.022f
+    for (i in 0 until stitchCount) {
+        val t = -0.32f + 0.64f * i / (stitchCount - 1).coerceAtLeast(1)
+        val p = side * t
+        drawLine(stitchColor, Offset(centerX + p, centerY - side * 0.555f), Offset(centerX + p, centerY - side * 0.46f), strokeWidth = stitchWidth, cap = StrokeCap.Round)
+        drawLine(stitchColor, Offset(centerX + p, centerY + side * 0.46f), Offset(centerX + p, centerY + side * 0.555f), strokeWidth = stitchWidth, cap = StrokeCap.Round)
+        drawLine(stitchColor, Offset(centerX - side * 0.555f, centerY + p), Offset(centerX - side * 0.46f, centerY + p), strokeWidth = stitchWidth, cap = StrokeCap.Round)
+        drawLine(stitchColor, Offset(centerX + side * 0.46f, centerY + p), Offset(centerX + side * 0.555f, centerY + p), strokeWidth = stitchWidth, cap = StrokeCap.Round)
+    }
+
+    // Puffed filling pillow
+    val inner = side * 0.88f
+    drawShadedRoundRect(
+        topLeft = Offset(centerX - inner / 2, centerY - inner / 2),
+        size = Size(inner, inner),
+        cornerRadius = CornerRadius(cornerRadius),
+        ramp = ramp
+    )
+
+    // AO crease where the pillow meets the frill
     drawRoundRect(
-        brush = Brush.linearGradient(
-            colors = listOf(colors.primary, colors.secondary),
-            start = Offset(centerX - size / 2, centerY - size / 2),
-            end = Offset(centerX + size / 2, centerY + size / 2)
+        color = Color.Black.copy(alpha = 0.15f),
+        topLeft = Offset(centerX - inner / 2, centerY - inner / 2),
+        size = Size(inner, inner),
+        cornerRadius = CornerRadius(cornerRadius),
+        style = Stroke(width = side * 0.03f)
+    )
+
+    // Central filling bump catching the light
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(ramp.light.copy(alpha = 0.45f), ramp.light.copy(alpha = 0f)),
+            center = Offset(centerX - side * 0.08f, centerY - side * 0.10f),
+            radius = side * 0.34f
         ),
-        topLeft = Offset(centerX - size / 2, centerY - size / 2),
-        size = Size(size, size),
-        cornerRadius = CornerRadius(cornerRadius)
+        radius = side * 0.34f,
+        center = Offset(centerX - side * 0.08f, centerY - side * 0.10f)
     )
+
+    drawSpecular(Offset(centerX - side * 0.20f, centerY - side * 0.22f), side * 0.16f, side * 0.10f)
+    drawGlint(Offset(centerX - side * 0.28f, centerY - side * 0.30f), radius * 0.045f)
+    drawRimArc(Offset(centerX, centerY), side * 0.52f, side * 0.52f, startAngle = 25f, sweepAngle = 55f)
 }
 
+/**
+ * STAR: a farfalle (bow-tie) star — shaded lobes, pinch creases radiating
+ * from a tightly gathered central knot.
+ */
 private fun DrawScope.drawStarBody(
     centerX: Float,
     centerY: Float,
     radius: Float,
-    colors: PastamonColors,
-    params: ShapeParams
+    params: ShapeParams,
+    ramp: ColorRamp,
+    knotRamp: ColorRamp
 ) {
     val points = 5
     val path = Path()
@@ -514,348 +592,574 @@ private fun DrawScope.drawStarBody(
         val angle = Math.PI * i / points - Math.PI / 2
         val x = centerX + (r * cos(angle)).toFloat()
         val y = centerY + (r * sin(angle)).toFloat()
-
-        if (i == 0) path.moveTo(x, y)
-        else path.lineTo(x, y)
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
     }
     path.close()
 
-    // Outline
-    drawPath(
-        path = path,
-        color = colors.outline,
-        style = Stroke(width = 6f)
-    )
+    drawShadedPath(path, ramp)
 
-    // Fill
-    drawPath(
-        path = path,
-        brush = Brush.radialGradient(
-            colors = listOf(colors.accent, colors.primary, colors.secondary),
-            center = Offset(centerX, centerY),
-            radius = radius
+    // Farfalle pinch creases radiating from the center to each valley
+    for (i in 0 until points) {
+        val angle = Math.PI * (2 * i + 1) / points - Math.PI / 2
+        val end = Offset(
+            centerX + (radius * 0.46f * cos(angle)).toFloat(),
+            centerY + (radius * 0.46f * sin(angle)).toFloat()
         )
-    )
+        drawLine(
+            color = ramp.shade.copy(alpha = 0.45f),
+            start = Offset(centerX, centerY),
+            end = end,
+            strokeWidth = radius * 0.035f,
+            cap = StrokeCap.Round
+        )
+    }
+
+    // Gathered central knot with AO where it pinches the lobes
+    drawShadedOval(Offset(centerX, centerY), radius * 0.34f, radius * 0.46f, knotRamp)
+    drawAO(Offset(centerX - radius * 0.24f, centerY), radius * 0.10f, radius * 0.30f)
+    drawAO(Offset(centerX + radius * 0.24f, centerY), radius * 0.10f, radius * 0.30f)
+
+    drawSpecular(Offset(centerX - radius * 0.32f, centerY - radius * 0.38f), radius * 0.20f, radius * 0.12f)
+    drawGlint(Offset(centerX - radius * 0.16f, centerY - radius * 0.30f), radius * 0.045f)
+    drawRimArc(Offset(centerX, centerY), radius * 0.9f, radius * 0.9f, startAngle = 20f, sweepAngle = 60f)
 }
 
+/**
+ * SPIRAL: a fusilli coil rendered as a lit cylinder — dark groove under-pass,
+ * gradient body, highlight ridge toward the light and alternating ridge ticks.
+ */
 private fun DrawScope.drawSpiralBody(
     centerX: Float,
     centerY: Float,
     radius: Float,
-    colors: PastamonColors,
-    params: ShapeParams
+    params: ShapeParams,
+    ramp: ColorRamp
 ) {
-    // Draw spiral pattern
-    val path = Path()
+    val points = ArrayList<Offset>(96)
     var r = radius * 0.2f
     var angle = 0f
-
-    path.moveTo(centerX, centerY)
-
     while (r < radius) {
-        val x = centerX + r * cos(angle)
-        val y = centerY + r * sin(angle)
-        path.lineTo(x, y)
+        points.add(Offset(centerX + r * cos(angle), centerY + r * sin(angle)))
         angle += 0.3f
         r += 2f
     }
+    if (points.size < 2) return
 
-    // Outline spiral
+    val path = Path().apply {
+        moveTo(centerX, centerY)
+        for (p in points) lineTo(p.x, p.y)
+    }
+
+    // Groove shadow pass
     drawPath(
         path = path,
-        color = colors.outline,
-        style = Stroke(width = radius * 0.35f, cap = StrokeCap.Round)
+        color = ramp.dark,
+        style = Stroke(width = radius * 0.36f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     )
 
-    // Main spiral
+    // Lit coil body
     drawPath(
         path = path,
-        brush = Brush.sweepGradient(
-            colors = listOf(colors.primary, colors.secondary, colors.accent, colors.primary),
-            center = Offset(centerX, centerY)
+        brush = Brush.radialGradient(
+            *rampStops(ramp),
+            center = Offset(centerX + radius * LightDir.x, centerY + radius * LightDir.y),
+            radius = radius * 2.1f
         ),
-        style = Stroke(width = radius * 0.3f, cap = StrokeCap.Round)
+        style = Stroke(width = radius * 0.28f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     )
+
+    // Highlight ridge offset toward the light
+    translate(-radius * 0.05f, -radius * 0.05f) {
+        drawPath(
+            path = path,
+            color = ramp.highlight.copy(alpha = 0.40f),
+            style = Stroke(width = radius * 0.085f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+    }
+
+    // Alternating light/dark ridge ticks across the coil
+    var i = 4
+    while (i < points.size - 1) {
+        val dir = points[i + 1] - points[i - 1]
+        val len = sqrt(dir.x * dir.x + dir.y * dir.y)
+        if (len > 0.01f) {
+            val n = Offset(-dir.y / len, dir.x / len) * (radius * 0.12f)
+            drawLine(
+                color = ramp.dark.copy(alpha = 0.30f),
+                start = points[i] - n,
+                end = points[i] + n,
+                strokeWidth = radius * 0.028f,
+                cap = StrokeCap.Round
+            )
+            if (i + 2 < points.size) {
+                drawLine(
+                    color = ramp.highlight.copy(alpha = 0.30f),
+                    start = points[i + 2] - n,
+                    end = points[i + 2] + n,
+                    strokeWidth = radius * 0.028f,
+                    cap = StrokeCap.Round
+                )
+            }
+        }
+        i += 5
+    }
+
+    drawGlint(Offset(centerX - radius * 0.45f, centerY - radius * 0.50f), radius * 0.05f)
+    drawRimArc(Offset(centerX, centerY), radius * 0.96f, radius * 0.96f)
 }
 
+/**
+ * TUBE: a penne cylinder — horizontal cylindrical shading, ridged striations,
+ * and an elliptical top opening revealing the shadowed interior.
+ */
 private fun DrawScope.drawTubeBody(
     centerX: Float,
     centerY: Float,
     radius: Float,
-    colors: PastamonColors,
-    params: ShapeParams
+    params: ShapeParams,
+    ramp: ColorRamp
 ) {
     val tubeWidth = radius * 1.2f
     val tubeHeight = radius * 2f
+    val topLeft = Offset(centerX - tubeWidth / 2, centerY - tubeHeight / 2)
 
-    // Outer tube (outline)
-    drawRoundRect(
-        color = colors.outline,
-        topLeft = Offset(centerX - tubeWidth / 2 - 3, centerY - tubeHeight / 2 - 3),
-        size = Size(tubeWidth + 6, tubeHeight + 6),
-        cornerRadius = CornerRadius(tubeWidth / 2)
-    )
-
-    // Main tube
+    // Cylinder body: light band left of center, falling to dark at both edges
     drawRoundRect(
         brush = Brush.horizontalGradient(
-            colors = listOf(colors.secondary, colors.primary, colors.secondary),
+            0.00f to ramp.dark,
+            0.16f to ramp.shade,
+            0.36f to ramp.highlight,
+            0.55f to ramp.light,
+            0.78f to ramp.base,
+            1.00f to ramp.dark,
             startX = centerX - tubeWidth / 2,
             endX = centerX + tubeWidth / 2
         ),
-        topLeft = Offset(centerX - tubeWidth / 2, centerY - tubeHeight / 2),
+        topLeft = topLeft,
         size = Size(tubeWidth, tubeHeight),
         cornerRadius = CornerRadius(tubeWidth / 2)
     )
+    drawRoundRect(
+        color = ramp.dark.copy(alpha = 0.40f),
+        topLeft = topLeft,
+        size = Size(tubeWidth, tubeHeight),
+        cornerRadius = CornerRadius(tubeWidth / 2),
+        style = Stroke(width = tubeWidth * 0.03f)
+    )
 
-    // Inner hole (darker)
+    // Ridged striations running down the tube
+    val ridges = (5 * params.detailDensity).roundToInt().coerceIn(3, 7)
+    for (i in 0 until ridges) {
+        val t = (i + 1f) / (ridges + 1f)
+        val x = centerX - tubeWidth / 2 + tubeWidth * t
+        val isLit = t > 0.3f && t < 0.58f
+        drawLine(
+            color = if (isLit) ramp.highlight.copy(alpha = 0.25f) else ramp.dark.copy(alpha = 0.22f),
+            start = Offset(x, centerY - tubeHeight / 2 + tubeWidth * 0.40f),
+            end = Offset(x, centerY + tubeHeight / 2 - tubeWidth * 0.28f),
+            strokeWidth = tubeWidth * 0.045f,
+            cap = StrokeCap.Round
+        )
+    }
+
+    // Top opening: pasta wall rim + shadowed interior
+    val openingY = centerY - tubeHeight / 2 + tubeWidth * 0.26f
     drawOval(
-        color = colors.outline.copy(alpha = 0.5f),
-        topLeft = Offset(centerX - tubeWidth * 0.25f, centerY - tubeHeight / 2 + 5),
-        size = Size(tubeWidth * 0.5f, tubeWidth * 0.3f)
+        color = ramp.light,
+        topLeft = Offset(centerX - tubeWidth * 0.40f, openingY - tubeWidth * 0.16f),
+        size = Size(tubeWidth * 0.80f, tubeWidth * 0.32f)
+    )
+    drawOval(
+        brush = Brush.verticalGradient(
+            colors = listOf(ramp.dark.darken(0.25f), ramp.shade),
+            startY = openingY - tubeWidth * 0.11f,
+            endY = openingY + tubeWidth * 0.11f
+        ),
+        topLeft = Offset(centerX - tubeWidth * 0.29f, openingY - tubeWidth * 0.11f),
+        size = Size(tubeWidth * 0.58f, tubeWidth * 0.22f)
+    )
+    // Inner lip catching light at the bottom of the opening
+    drawArc(
+        color = ramp.highlight.copy(alpha = 0.5f),
+        startAngle = 20f,
+        sweepAngle = 140f,
+        useCenter = false,
+        topLeft = Offset(centerX - tubeWidth * 0.29f, openingY - tubeWidth * 0.11f),
+        size = Size(tubeWidth * 0.58f, tubeWidth * 0.22f),
+        style = Stroke(width = tubeWidth * 0.03f, cap = StrokeCap.Round)
+    )
+
+    // Hint of the bottom opening
+    drawOval(
+        color = ramp.dark.copy(alpha = 0.50f),
+        topLeft = Offset(centerX - tubeWidth * 0.33f, centerY + tubeHeight / 2 - tubeWidth * 0.22f),
+        size = Size(tubeWidth * 0.66f, tubeWidth * 0.16f)
+    )
+
+    drawSpecular(
+        Offset(centerX - tubeWidth * 0.18f, centerY - tubeHeight * 0.10f),
+        tubeWidth * 0.10f,
+        tubeHeight * 0.24f,
+        rotationDeg = 0f,
+        alpha = 0.35f
+    )
+    drawGlint(Offset(centerX - tubeWidth * 0.14f, centerY - tubeHeight * 0.28f), radius * 0.04f)
+    // Rim light along the right edge
+    drawLine(
+        color = RimLightColor.copy(alpha = 0.25f),
+        start = Offset(centerX + tubeWidth * 0.44f, centerY - tubeHeight * 0.18f),
+        end = Offset(centerX + tubeWidth * 0.44f, centerY + tubeHeight * 0.30f),
+        strokeWidth = tubeWidth * 0.05f,
+        cap = StrokeCap.Round
     )
 }
 
+/**
+ * LAYERED: a lasagna stack — shaded pasta sheets with sauce/cheese fillings
+ * squeezed between them, drips running over the sheet faces.
+ */
 private fun DrawScope.drawLayeredBody(
     centerX: Float,
     centerY: Float,
     radius: Float,
-    colors: PastamonColors,
-    params: ShapeParams
+    sheetRamp: ColorRamp,
+    cheeseRamp: ColorRamp,
+    sauceRamp: ColorRamp,
+    seed: Int
 ) {
-    val layers = 5
-    val layerHeight = radius * 2 / layers
+    val layers = 4
+    val slotHeight = radius * 2f / layers
     val width = radius * 1.8f
+    val sheetHeight = slotHeight * 0.68f
 
     for (i in 0 until layers) {
-        val y = centerY - radius + i * layerHeight
-        val color = if (i % 2 == 0) colors.primary else colors.secondary
+        val slotTop = centerY - radius + i * slotHeight
+        val fillRamp = if (i % 2 == 1) sauceRamp else cheeseRamp
 
-        // Layer outline
-        drawRoundRect(
-            color = colors.outline,
-            topLeft = Offset(centerX - width / 2 - 2, y - 2),
-            size = Size(width + 4, layerHeight + 4),
-            cornerRadius = CornerRadius(4f)
+        // Filling squeezed between the previous sheet and this one
+        if (i > 0) {
+            val fillTop = slotTop - slotHeight * 0.36f
+            val fillWidth = width * 0.94f
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(fillRamp.light, fillRamp.base, fillRamp.shade),
+                    startY = fillTop,
+                    endY = fillTop + slotHeight * 0.42f
+                ),
+                topLeft = Offset(centerX - fillWidth / 2, fillTop),
+                size = Size(fillWidth, slotHeight * 0.42f),
+                cornerRadius = CornerRadius(slotHeight * 0.18f)
+            )
+        }
+
+        // Pasta sheet with a hand-made wobble
+        val wobble = (hash01(seed, i * 5) - 0.5f) * width * 0.06f
+        drawShadedRoundRect(
+            topLeft = Offset(centerX - width / 2 + wobble, slotTop),
+            size = Size(width, sheetHeight),
+            cornerRadius = CornerRadius(sheetHeight * 0.4f),
+            ramp = sheetRamp
         )
 
-        // Layer fill
-        drawRoundRect(
-            color = color,
-            topLeft = Offset(centerX - width / 2, y),
-            size = Size(width, layerHeight),
-            cornerRadius = CornerRadius(2f)
+        // Drips of filling running down over this sheet
+        if (i > 0) {
+            for (k in 0 until 3) {
+                val dripX = centerX - width / 2 + width * (0.12f + 0.76f * hash01(seed, i * 29 + k))
+                val dripH = slotHeight * (0.16f + 0.16f * hash01(seed, i * 31 + k))
+                val dripW = width * 0.05f
+                drawRoundRect(
+                    color = fillRamp.base,
+                    topLeft = Offset(dripX - dripW / 2, slotTop - slotHeight * 0.02f),
+                    size = Size(dripW, dripH),
+                    cornerRadius = CornerRadius(dripW / 2)
+                )
+            }
+        }
+
+        // AO crease under the sheet
+        drawLine(
+            color = Color.Black.copy(alpha = 0.15f),
+            start = Offset(centerX - width * 0.42f + wobble, slotTop + sheetHeight),
+            end = Offset(centerX + width * 0.42f + wobble, slotTop + sheetHeight),
+            strokeWidth = sheetHeight * 0.12f,
+            cap = StrokeCap.Round
         )
     }
+
+    drawSpecular(
+        Offset(centerX - width * 0.22f, centerY - radius + slotHeight * 0.25f),
+        width * 0.20f,
+        slotHeight * 0.15f
+    )
+    drawGlint(Offset(centerX - width * 0.32f, centerY - radius + slotHeight * 0.18f), radius * 0.04f)
+    drawRimArc(Offset(centerX, centerY), radius, radius, startAngle = 20f, sweepAngle = 55f)
 }
 
+/**
+ * DUMPLING: a puffy gnocchi/ravioli pouch with embossed pleats along the
+ * crown, crimp beads on the rim and a flour-dusted lit side.
+ */
 private fun DrawScope.drawDumplingBody(
     centerX: Float,
     centerY: Float,
     radius: Float,
-    colors: PastamonColors,
-    params: ShapeParams
+    params: ShapeParams,
+    ramp: ColorRamp,
+    crimpRamp: ColorRamp,
+    seed: Int
 ) {
-    // Puffy dumpling shape (oval with crimped edge)
     val width = radius * 1.6f
     val height = radius * 1.2f
+    val center = Offset(centerX, centerY)
 
-    // Main body outline
-    drawOval(
-        color = colors.outline,
-        topLeft = Offset(centerX - width / 2 - 3, centerY - height / 2 - 3),
-        size = Size(width + 6, height + 6)
-    )
+    drawShadedOval(center, width, height, ramp)
 
-    // Main body
-    drawOval(
-        brush = Brush.radialGradient(
-            colors = listOf(colors.primary, colors.secondary),
-            center = Offset(centerX - width * 0.2f, centerY - height * 0.2f),
-            radius = width
-        ),
-        topLeft = Offset(centerX - width / 2, centerY - height / 2),
-        size = Size(width, height)
-    )
-
-    // Crimped edge decoration (top)
+    // Pleated crimps along the top arc
     val crimpCount = 7
     for (i in 0 until crimpCount) {
-        val angle = PI * (0.2 + 0.6 * i / (crimpCount - 1))
-        val x = centerX + (width / 2 * 0.8f * cos(angle)).toFloat()
-        val y = centerY - (height / 2 * 0.9f * sin(angle)).toFloat()
-
-        drawCircle(
-            color = colors.accent,
-            radius = 6f,
-            center = Offset(x, y)
-        )
+        val angle = (PI * (0.2 + 0.6 * i / (crimpCount - 1))).toFloat()
+        val edge = Offset(centerX + cos(angle) * width * 0.46f, centerY - sin(angle) * height * 0.46f)
+        val inner = Offset(centerX + cos(angle) * width * 0.30f, centerY - sin(angle) * height * 0.26f)
+        val fold = Path().apply {
+            moveTo(edge.x, edge.y)
+            quadraticBezierTo(
+                (edge.x + inner.x) / 2f + height * 0.02f,
+                (edge.y + inner.y) / 2f,
+                inner.x, inner.y
+            )
+        }
+        drawPath(fold, color = ramp.shade.copy(alpha = 0.50f), style = Stroke(width = radius * 0.04f, cap = StrokeCap.Round))
+        translate(radius * 0.025f, radius * 0.03f) {
+            drawPath(fold, color = ramp.highlight.copy(alpha = 0.35f), style = Stroke(width = radius * 0.025f, cap = StrokeCap.Round))
+        }
+        // Crimp bead on the rim
+        drawShadedCircle(edge, radius * 0.07f, crimpRamp, edgeStroke = false)
     }
 
-    // Highlight
-    drawOval(
-        color = Color.White.copy(alpha = 0.4f),
-        topLeft = Offset(centerX - width * 0.25f, centerY - height * 0.35f),
-        size = Size(width * 0.35f, height * 0.25f)
-    )
+    drawFlourDust(center, width * 0.5f, height * 0.5f, seed, (8 * params.detailDensity).roundToInt())
+
+    drawSpecular(Offset(centerX - width * 0.20f, centerY - height * 0.24f), width * 0.16f, height * 0.11f)
+    drawGlint(Offset(centerX - width * 0.28f, centerY - height * 0.30f), radius * 0.045f)
+    drawRimArc(center, width * 0.48f, height * 0.48f)
+    drawAO(Offset(centerX, centerY + height * 0.40f), width * 0.32f, height * 0.10f)
 }
 
+/** Cylinder-shaded stubby arms with rounded paws; AO at the shoulder joints. */
 private fun DrawScope.drawArms(
     centerX: Float,
     centerY: Float,
     radius: Float,
-    colors: PastamonColors
+    ramp: ColorRamp
 ) {
     val armLength = radius * 0.6f
     val armWidth = radius * 0.2f
 
-    // Left arm
-    drawRoundRect(
-        color = colors.secondary,
-        topLeft = Offset(centerX - radius - armLength, centerY - armWidth / 2),
-        size = Size(armLength, armWidth),
-        cornerRadius = CornerRadius(armWidth / 2)
-    )
+    for (side in intArrayOf(-1, 1)) {
+        val left = if (side < 0) centerX - radius - armLength else centerX + radius
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(ramp.light, ramp.base, ramp.dark),
+                startY = centerY - armWidth / 2,
+                endY = centerY + armWidth / 2
+            ),
+            topLeft = Offset(left, centerY - armWidth / 2),
+            size = Size(armLength, armWidth),
+            cornerRadius = CornerRadius(armWidth / 2)
+        )
 
-    // Right arm
-    drawRoundRect(
-        color = colors.secondary,
-        topLeft = Offset(centerX + radius, centerY - armWidth / 2),
-        size = Size(armLength, armWidth),
-        cornerRadius = CornerRadius(armWidth / 2)
-    )
+        // Rounded paw at the outer end
+        val paw = Offset(
+            if (side < 0) left + armWidth * 0.15f else left + armLength - armWidth * 0.15f,
+            centerY
+        )
+        drawShadedCircle(paw, armWidth * 0.62f, ramp, edgeStroke = false)
+        drawGlint(paw + Offset(-armWidth * 0.18f, -armWidth * 0.20f), armWidth * 0.10f, alpha = 0.6f)
+
+        // AO where the arm meets the body
+        drawAO(Offset(centerX + side * radius, centerY), armWidth * 0.55f, armWidth * 0.80f)
+    }
 }
 
+/** Cylinder-shaded legs with shaded feet; AO at the hip joints. */
 private fun DrawScope.drawLegs(
     centerX: Float,
     centerY: Float,
     radius: Float,
-    colors: PastamonColors
+    ramp: ColorRamp
 ) {
     val legLength = radius * 0.5f
     val legWidth = radius * 0.25f
     val legSpacing = radius * 0.4f
+    val legTop = centerY + radius * 0.6f
 
-    // Left leg
-    drawRoundRect(
-        color = colors.secondary,
-        topLeft = Offset(centerX - legSpacing - legWidth / 2, centerY + radius * 0.6f),
-        size = Size(legWidth, legLength),
-        cornerRadius = CornerRadius(legWidth / 2)
-    )
+    for (side in intArrayOf(-1, 1)) {
+        val x0 = centerX + side * legSpacing - legWidth / 2
+        drawRoundRect(
+            brush = Brush.horizontalGradient(
+                0.00f to ramp.shade,
+                0.30f to ramp.light,
+                0.60f to ramp.base,
+                1.00f to ramp.dark,
+                startX = x0,
+                endX = x0 + legWidth
+            ),
+            topLeft = Offset(x0, legTop),
+            size = Size(legWidth, legLength),
+            cornerRadius = CornerRadius(legWidth / 2)
+        )
 
-    // Right leg
-    drawRoundRect(
-        color = colors.secondary,
-        topLeft = Offset(centerX + legSpacing - legWidth / 2, centerY + radius * 0.6f),
-        size = Size(legWidth, legLength),
-        cornerRadius = CornerRadius(legWidth / 2)
-    )
+        // Shaded foot
+        drawShadedOval(
+            Offset(centerX + side * legSpacing, legTop + legLength - legWidth * 0.18f),
+            legWidth * 1.25f,
+            legWidth * 0.62f,
+            ramp,
+            edgeStroke = false
+        )
+
+        // AO where the leg meets the body
+        drawAO(Offset(centerX + side * legSpacing, legTop + legWidth * 0.10f), legWidth * 0.70f, legWidth * 0.35f)
+    }
 }
 
+/** Tapering tail rendered as a lit noodle with a shaded tip bauble. */
 private fun DrawScope.drawTail(
     centerX: Float,
     centerY: Float,
     radius: Float,
-    colors: PastamonColors,
+    ramp: ColorRamp,
+    tipRamp: ColorRamp,
     seed: Int
 ) {
-    val tailPath = Path()
     val tailLength = radius * 0.8f
+    val flip = if (seed % 2 == 0) 1f else -1f
 
+    val tailPath = Path()
     tailPath.moveTo(centerX + radius * 0.5f, centerY + radius * 0.3f)
     tailPath.quadraticBezierTo(
         centerX + radius + tailLength * 0.5f,
-        centerY + radius * 0.5f,
+        centerY + radius * 0.5f * flip,
         centerX + radius + tailLength,
         centerY
     )
 
+    // Shadow under-pass, then the lit noodle (light fades away from the body)
     drawPath(
         path = tailPath,
-        color = colors.secondary,
-        style = Stroke(width = radius * 0.15f, cap = StrokeCap.Round)
+        color = ramp.dark.copy(alpha = 0.55f),
+        style = Stroke(width = radius * 0.17f, cap = StrokeCap.Round)
     )
+    drawPath(
+        path = tailPath,
+        brush = Brush.radialGradient(
+            colors = listOf(ramp.light, ramp.base, ramp.shade),
+            center = Offset(centerX + radius * 0.5f, centerY + radius * 0.3f),
+            radius = (radius + tailLength) * 1.1f
+        ),
+        style = Stroke(width = radius * 0.13f, cap = StrokeCap.Round)
+    )
+    translate(-radius * 0.02f, -radius * 0.03f) {
+        drawPath(
+            path = tailPath,
+            color = ramp.highlight.copy(alpha = 0.40f),
+            style = Stroke(width = radius * 0.045f, cap = StrokeCap.Round)
+        )
+    }
+
+    // Tip bauble
+    val tip = Offset(centerX + radius + tailLength, centerY)
+    drawShadedCircle(tip, radius * 0.11f, tipRamp, edgeStroke = false)
+    drawGlint(tip + Offset(-radius * 0.035f, -radius * 0.04f), radius * 0.025f, alpha = 0.7f)
 }
 
+/** Translucent gradient wings with a vein and a light edge. */
 private fun DrawScope.drawWings(
     centerX: Float,
     centerY: Float,
     radius: Float,
-    colors: PastamonColors
+    ramp: ColorRamp
 ) {
-    val wingPath = Path()
-
-    // Left wing
-    wingPath.moveTo(centerX - radius * 0.5f, centerY - radius * 0.3f)
-    wingPath.quadraticBezierTo(
-        centerX - radius * 1.5f,
-        centerY - radius * 1.2f,
-        centerX - radius * 0.8f,
-        centerY - radius * 0.8f
-    )
-    wingPath.quadraticBezierTo(
-        centerX - radius * 1.2f,
-        centerY - radius * 0.5f,
-        centerX - radius * 0.5f,
-        centerY - radius * 0.3f
-    )
-
-    drawPath(
-        path = wingPath,
-        brush = Brush.linearGradient(
-            colors = listOf(colors.accent.copy(alpha = 0.8f), colors.primary.copy(alpha = 0.5f))
+    for (side in intArrayOf(-1, 1)) {
+        val wingPath = Path()
+        wingPath.moveTo(centerX + side * radius * 0.5f, centerY - radius * 0.3f)
+        wingPath.quadraticBezierTo(
+            centerX + side * radius * 1.5f,
+            centerY - radius * 1.2f,
+            centerX + side * radius * 0.8f,
+            centerY - radius * 0.8f
         )
-    )
-
-    // Right wing (mirrored)
-    val rightWingPath = Path()
-    rightWingPath.moveTo(centerX + radius * 0.5f, centerY - radius * 0.3f)
-    rightWingPath.quadraticBezierTo(
-        centerX + radius * 1.5f,
-        centerY - radius * 1.2f,
-        centerX + radius * 0.8f,
-        centerY - radius * 0.8f
-    )
-    rightWingPath.quadraticBezierTo(
-        centerX + radius * 1.2f,
-        centerY - radius * 0.5f,
-        centerX + radius * 0.5f,
-        centerY - radius * 0.3f
-    )
-
-    drawPath(
-        path = rightWingPath,
-        brush = Brush.linearGradient(
-            colors = listOf(colors.accent.copy(alpha = 0.8f), colors.primary.copy(alpha = 0.5f))
+        wingPath.quadraticBezierTo(
+            centerX + side * radius * 1.2f,
+            centerY - radius * 0.5f,
+            centerX + side * radius * 0.5f,
+            centerY - radius * 0.3f
         )
-    )
+
+        drawPath(
+            path = wingPath,
+            brush = Brush.linearGradient(
+                colors = listOf(ramp.light.copy(alpha = 0.92f), ramp.shade.copy(alpha = 0.75f)),
+                start = Offset(centerX + side * radius * 1.4f, centerY - radius * 1.15f),
+                end = Offset(centerX + side * radius * 0.5f, centerY - radius * 0.3f)
+            )
+        )
+        // Light leading edge
+        drawPath(
+            path = wingPath,
+            color = ramp.highlight.copy(alpha = 0.40f),
+            style = Stroke(width = radius * 0.03f)
+        )
+        // Single vein
+        val vein = Path()
+        vein.moveTo(centerX + side * radius * 0.55f, centerY - radius * 0.35f)
+        vein.quadraticBezierTo(
+            centerX + side * radius * 0.95f,
+            centerY - radius * 0.60f,
+            centerX + side * radius * 1.15f,
+            centerY - radius * 0.92f
+        )
+        drawPath(
+            path = vein,
+            color = ramp.dark.copy(alpha = 0.30f),
+            style = Stroke(width = radius * 0.025f, cap = StrokeCap.Round)
+        )
+    }
 }
 
+/** Tapered, two-tone lit spikes radiating from behind the body. */
 private fun DrawScope.drawSpikes(
     centerX: Float,
     centerY: Float,
     radius: Float,
-    colors: PastamonColors,
+    ramp: ColorRamp,
     count: Int
 ) {
     for (i in 0 until count) {
-        val angle = 2 * PI * i / count - PI / 2
-        val spikeLength = radius * 0.4f
+        val angle = (2 * PI * i / count - PI / 2).toFloat()
+        val dir = Offset(cos(angle), sin(angle))
+        val normal = Offset(-dir.y, dir.x)
+        val base = Offset(centerX, centerY) + dir * (radius * 0.75f)
+        val tip = Offset(centerX, centerY) + dir * (radius * 1.32f)
+        val halfWidth = radius * 0.085f
+        val p1 = base + normal * halfWidth
+        val p2 = base - normal * halfWidth
 
-        val startX = centerX + (radius * 0.8f * cos(angle)).toFloat()
-        val startY = centerY + (radius * 0.8f * sin(angle)).toFloat()
-        val endX = centerX + ((radius + spikeLength) * cos(angle)).toFloat()
-        val endY = centerY + ((radius + spikeLength) * sin(angle)).toFloat()
+        val spikePath = Path().apply {
+            moveTo(p1.x, p1.y)
+            lineTo(tip.x, tip.y)
+            lineTo(p2.x, p2.y)
+            close()
+        }
 
-        val spikePath = Path()
-        spikePath.moveTo(startX, startY)
-        spikePath.lineTo(endX, endY)
-
+        // Lit side faces the top-left light
+        val litFirst = (normal.x * LightDir.x + normal.y * LightDir.y) > 0f
         drawPath(
             path = spikePath,
-            color = colors.accent,
-            style = Stroke(width = 8f, cap = StrokeCap.Round)
+            brush = Brush.linearGradient(
+                colors = if (litFirst) listOf(ramp.light, ramp.dark) else listOf(ramp.dark, ramp.light),
+                start = p1,
+                end = p2
+            )
         )
     }
 }
@@ -867,61 +1171,140 @@ private fun PastamonEyes(
     size: Dp,
     shapeParams: ShapeParams
 ) {
-    val eyeSize = size * 0.12f
-    val eyeSpacing = size * 0.15f
-    val eyeYOffset = size * -0.05f
-
-    Row(
-        modifier = Modifier.offset(y = eyeYOffset),
-        horizontalArrangement = Arrangement.spacedBy(eyeSpacing)
-    ) {
-        // Left eye
-        Box(
-            modifier = Modifier
-                .size(eyeSize)
-                .clip(CircleShape)
-                .background(Color.White),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(eyeSize * 0.6f)
-                    .clip(CircleShape)
-                    .background(colors.eyeColor)
-            ) {
-                // Highlight
-                Box(
-                    modifier = Modifier
-                        .size(eyeSize * 0.2f)
-                        .offset(x = (-2).dp, y = (-2).dp)
-                        .clip(CircleShape)
-                        .background(Color.White)
-                )
-            }
+    // Near-black default eye color becomes an iris derived from the accent hue;
+    // shiny Pastamon keep their distinctive red iris.
+    val irisColor = remember(colors) {
+        if (colors.eyeColor.luminance() < 0.05f) {
+            colors.accent.darken(0.18f).shiftHsv(dSat = 0.18f)
+        } else {
+            colors.eyeColor
         }
+    }
+    val lidColor = remember(colors) { rampOf(colors.primary).shade }
 
-        // Right eye
-        Box(
-            modifier = Modifier
-                .size(eyeSize)
-                .clip(CircleShape)
-                .background(Color.White),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(eyeSize * 0.6f)
-                    .clip(CircleShape)
-                    .background(colors.eyeColor)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(eyeSize * 0.2f)
-                        .offset(x = (-2).dp, y = (-2).dp)
-                        .clip(CircleShape)
-                        .background(Color.White)
+    Canvas(modifier = Modifier.size(size)) {
+        val s = this.size.minDimension
+        val faceX = this.size.width / 2f
+        val faceY = this.size.height / 2f - s * 0.05f
+        val eyeRadius = s * 0.062f * shapeParams.eyeScale
+        val eyeOffsetX = s * 0.135f * shapeParams.eyeSpacingScale
+
+        for (side in intArrayOf(-1, 1)) {
+            drawDetailedEye(
+                center = Offset(faceX + side * eyeOffsetX, faceY),
+                r = eyeRadius,
+                iris = irisColor,
+                lidColor = lidColor,
+                expression = shapeParams.expression,
+                pupilScale = shapeParams.pupilScale,
+                side = side
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawDetailedEye(
+    center: Offset,
+    r: Float,
+    iris: Color,
+    lidColor: Color,
+    expression: Int,
+    pupilScale: Float,
+    side: Int
+) {
+    if (r <= 0f) return
+
+    // Sclera with soft bottom shading + thin dark rim
+    drawCircle(
+        brush = Brush.verticalGradient(
+            colors = listOf(Color.White, Color(0xFFE2E5EE)),
+            startY = center.y - r,
+            endY = center.y + r
+        ),
+        radius = r,
+        center = center
+    )
+    drawCircle(
+        color = Color.Black.copy(alpha = 0.20f),
+        radius = r,
+        center = center,
+        style = Stroke(width = r * 0.09f)
+    )
+
+    // Upper-lid shadow
+    drawArc(
+        color = Color.Black.copy(alpha = 0.18f),
+        startAngle = 185f,
+        sweepAngle = 170f,
+        useCenter = false,
+        topLeft = Offset(center.x - r * 0.82f, center.y - r * 0.82f),
+        size = Size(r * 1.64f, r * 1.64f),
+        style = Stroke(width = r * 0.26f, cap = StrokeCap.Round)
+    )
+
+    // Iris: radial depth + darker outer ring
+    val irisR = r * (0.50f + pupilScale * 0.35f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(iris.lighten(0.28f), iris, iris.darken(0.30f)),
+            center = Offset(center.x - irisR * 0.25f, center.y - irisR * 0.25f),
+            radius = (irisR * 1.5f).coerceAtLeast(1f)
+        ),
+        radius = irisR,
+        center = center
+    )
+    drawCircle(
+        color = iris.darken(0.45f),
+        radius = irisR,
+        center = center,
+        style = Stroke(width = irisR * 0.16f)
+    )
+
+    // Pupil
+    drawCircle(
+        color = Color(0xFF101010),
+        radius = irisR * (0.40f + pupilScale * 0.25f),
+        center = center
+    )
+
+    // Catchlights
+    drawCircle(Color.White.copy(alpha = 0.95f), r * 0.22f, center + Offset(-irisR * 0.32f, -irisR * 0.38f))
+    drawCircle(Color.White.copy(alpha = 0.45f), r * 0.10f, center + Offset(irisR * 0.30f, irisR * 0.26f))
+
+    when (expression) {
+        1 -> {
+            // Wide sparkly eyes: extra catchlight
+            drawCircle(Color.White.copy(alpha = 0.70f), r * 0.09f, center + Offset(-irisR * 0.05f, irisR * 0.45f))
+        }
+        2 -> {
+            // Sleepy heavy lid in the body color
+            val eyeClip = Path().apply {
+                addOval(Rect(center.x - r, center.y - r, center.x + r, center.y + r))
+            }
+            clipPath(eyeClip) {
+                drawRect(
+                    color = lidColor,
+                    topLeft = Offset(center.x - r, center.y - r),
+                    size = Size(r * 2f, r * 0.72f)
                 )
             }
+            drawLine(
+                color = lidColor.darken(0.20f),
+                start = Offset(center.x - r * 0.95f, center.y - r * 0.28f),
+                end = Offset(center.x + r * 0.95f, center.y - r * 0.28f),
+                strokeWidth = r * 0.12f,
+                cap = StrokeCap.Round
+            )
+        }
+        3 -> {
+            // Determined angled brow (slopes down toward the nose)
+            drawLine(
+                color = lidColor.darken(0.25f),
+                start = Offset(center.x + side * r * 1.05f, center.y - r * 1.35f),
+                end = Offset(center.x - side * r * 0.90f, center.y - r * 0.95f),
+                strokeWidth = r * 0.26f,
+                cap = StrokeCap.Round
+            )
         }
     }
 }
