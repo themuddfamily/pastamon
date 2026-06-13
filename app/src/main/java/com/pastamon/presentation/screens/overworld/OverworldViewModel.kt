@@ -155,8 +155,10 @@ class OverworldViewModel @Inject constructor(
     private fun getVisibleTilesFromMap(tileMap: TileMap?, playerPos: Position): List<List<Tile>> {
         if (tileMap == null) return emptyList()
 
-        // Get tiles within visible range (e.g., 10 tiles in each direction)
-        val visibleRange = 10
+        // Tiles within visible range of the player. Sized generously so a
+        // tall phone screen (which shows ~24 tiles vertically at the current
+        // zoom) is fully covered; off-screen tiles are culled at draw time.
+        val visibleRange = 16
         val tiles = mutableListOf<List<Tile>>()
 
         for (y in (playerPos.y - visibleRange)..(playerPos.y + visibleRange)) {

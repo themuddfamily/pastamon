@@ -98,13 +98,11 @@ fun OverworldScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        // Game World Canvas
+        // Game World Canvas — fills the whole screen; the camera keeps the
+        // player centred regardless of device aspect ratio.
         GameWorldView(
             uiState = uiState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .align(Alignment.TopCenter)
+            modifier = Modifier.fillMaxSize()
         )
 
         // Location name overlay
@@ -224,22 +222,23 @@ private fun GameWorldView(
         val canvasWidth = size.width
         val canvasHeight = size.height
 
-        // Calculate tile size to fit viewport
-        val viewportTilesX = 15
-        val viewportTilesY = 10
-        val tileSize = minOf(canvasWidth / viewportTilesX, canvasHeight / viewportTilesY)
+        // Tile size: aim for ~11 tiles across the shorter screen edge so the
+        // world reads at a comfortable zoom in either orientation.
+        val tileSize = minOf(canvasWidth, canvasHeight) / 11f
 
-        // Camera offset to center on player (using animated position)
-        val cameraOffsetX = animatedPlayerX - viewportTilesX / 2f
-        val cameraOffsetY = animatedPlayerY - viewportTilesY / 2f
+        // The player is drawn at the exact centre of the canvas; the world
+        // scrolls underneath. World tile (tx, ty) maps to screen via this
+        // origin (top-left of world tile 0,0).
+        val originX = canvasWidth / 2f - animatedPlayerX * tileSize - tileSize / 2f
+        val originY = canvasHeight / 2f - animatedPlayerY * tileSize - tileSize / 2f
 
         // Draw tiles
         if (uiState.visibleTiles.isNotEmpty()) {
             for (row in uiState.visibleTiles) {
                 for (tile in row) {
                     // Use tile's actual world coordinates, not array indices
-                    val screenX = (tile.x.toFloat() - cameraOffsetX) * tileSize
-                    val screenY = (tile.y.toFloat() - cameraOffsetY) * tileSize
+                    val screenX = originX + tile.x.toFloat() * tileSize
+                    val screenY = originY + tile.y.toFloat() * tileSize
 
                     // Only draw if visible
                     if (screenX + tileSize >= 0 && screenX < canvasWidth &&
@@ -251,13 +250,15 @@ private fun GameWorldView(
             }
         } else {
             // Draw placeholder grid when no tiles loaded
-            drawPlaceholderGrid(viewportTilesX, viewportTilesY, tileSize)
+            val tilesAcross = (canvasWidth / tileSize).toInt() + 1
+            val tilesDown = (canvasHeight / tileSize).toInt() + 1
+            drawPlaceholderGrid(tilesAcross, tilesDown, tileSize)
         }
 
         // Draw NPCs
         for (npc in uiState.visibleNpcs) {
-            val screenX = (npc.position.x.toFloat() - cameraOffsetX) * tileSize
-            val screenY = (npc.position.y.toFloat() - cameraOffsetY) * tileSize
+            val screenX = originX + npc.position.x.toFloat() * tileSize
+            val screenY = originY + npc.position.y.toFloat() * tileSize
 
             if (screenX + tileSize >= 0 && screenX < canvasWidth &&
                 screenY + tileSize >= 0 && screenY < canvasHeight
@@ -266,9 +267,9 @@ private fun GameWorldView(
             }
         }
 
-        // Draw player (always centered, camera follows animated position)
-        val playerScreenX = (viewportTilesX / 2f) * tileSize
-        val playerScreenY = (viewportTilesY / 2f) * tileSize - (walkBob * tileSize * 0.1f)
+        // Draw player (always centred; camera follows animated position)
+        val playerScreenX = canvasWidth / 2f - tileSize / 2f
+        val playerScreenY = canvasHeight / 2f - tileSize / 2f - (walkBob * tileSize * 0.1f)
         drawPlayer(playerScreenX, playerScreenY, tileSize, uiState.playerFacing, isMoving, walkBob * 0.5f)
 
         // Draw time of day overlay
