@@ -118,12 +118,13 @@ class CollisionSystem {
 
             val nextTile = tileMap.getTile(nextX, nextY) ?: break
 
-            // Stop if hit a non-ice tile or obstacle
-            if (nextTile.type != TileType.ICE || !nextTile.isWalkable()) break
+            if (!nextTile.isWalkable()) break
             if (npcs.any { it.position.x == nextX && it.position.y == nextY }) break
 
             currentX = nextX
             currentY = nextY
+
+            if (nextTile.type != TileType.ICE) break
         }
 
         return Position(currentX, currentY)
