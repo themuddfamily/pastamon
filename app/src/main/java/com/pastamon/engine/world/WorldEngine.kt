@@ -420,9 +420,7 @@ class WorldEngine {
             playerDirection = playerDirection,
             playerAbilities = playerAbilities.toSet(),
             npcStates = npcController.saveState(),
-            defeatedTrainers = npcController.saveState().keys.filter {
-                npcController.isTrainerDefeated(it)
-            }.toSet(),
+            defeatedTrainers = npcController.getDefeatedTrainers(),
             eventState = eventTriggerSystem.saveState(),
             repelSteps = wildEncounterSystem.getRepelStepsRemaining()
         )

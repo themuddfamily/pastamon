@@ -134,8 +134,8 @@ class NPCController(
             )
 
             if (canMove is MovementResult.Success) {
-                state.currentPosition = newPosition
                 state.facingDirection = getDirectionTo(state.currentPosition, newPosition)
+                state.currentPosition = newPosition
                 return NPCUpdateResult.Moved(npc, state.currentPosition)
             }
         }
@@ -236,7 +236,7 @@ class NPCController(
      * Calculate path-following patrol movement
      */
     private fun calculatePathPatrol(npc: NPC, state: NPCState): Position? {
-        if (npc.patrolPoints.isEmpty()) return null
+        if (npc.patrolPoints.size <= 1) return null
 
         val targetPoint = npc.patrolPoints[state.patrolIndex]
 
@@ -343,6 +343,8 @@ class NPCController(
     fun isTrainerDefeated(trainerId: String): Boolean {
         return defeatedTrainers.contains(trainerId)
     }
+
+    fun getDefeatedTrainers(): Set<String> = defeatedTrainers.toSet()
 
     /**
      * Get current position of an NPC
