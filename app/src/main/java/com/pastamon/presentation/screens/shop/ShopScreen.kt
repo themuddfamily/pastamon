@@ -8,7 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pastamon.presentation.screens.components.common.PastaButton
 
 @Composable
@@ -47,7 +47,7 @@ fun ShopScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         // Tab row for Buy/Sell
-        TabRow(selectedTabIndex = if (uiState.isBuyMode) 0 else 1) {
+        SecondaryTabRow(selectedTabIndex = if (uiState.isBuyMode) 0 else 1) {
             Tab(
                 selected = uiState.isBuyMode,
                 onClick = { viewModel.setBuyMode(true) },

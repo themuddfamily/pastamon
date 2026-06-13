@@ -239,11 +239,11 @@ fun TileSprite(
                 // Wave lines
                 val path = Path()
                 path.moveTo(0f, size.toPx() * 0.4f)
-                path.quadraticBezierTo(
+                path.quadraticTo(
                     size.toPx() * 0.25f, size.toPx() * 0.3f,
                     size.toPx() * 0.5f, size.toPx() * 0.4f
                 )
-                path.quadraticBezierTo(
+                path.quadraticTo(
                     size.toPx() * 0.75f, size.toPx() * 0.5f,
                     size.toPx(), size.toPx() * 0.4f
                 )

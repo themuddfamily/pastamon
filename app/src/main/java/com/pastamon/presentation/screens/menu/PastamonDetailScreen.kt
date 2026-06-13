@@ -30,9 +30,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -50,7 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.pastamon.domain.model.pastamon.FreshnessLevel
 import com.pastamon.domain.model.pastamon.PastamonStats
@@ -141,7 +141,7 @@ fun PastamonDetailScreen(
             )
 
             // Tab Row
-            TabRow(
+            SecondaryTabRow(
                 selectedTabIndex = selectedTab,
                 containerColor = SurfaceTan
             ) {
@@ -381,7 +381,7 @@ private fun FreshnessMeter(
         Spacer(modifier = Modifier.height(4.dp))
 
         LinearProgressIndicator(
-            progress = freshness / 100f,
+            progress = { freshness / 100f },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(8.dp)
@@ -505,7 +505,7 @@ private fun StatBar(
 
         // Stat bar (max ~200 for visualization)
         LinearProgressIndicator(
-            progress = (value / 200f).coerceIn(0f, 1f),
+            progress = { (value / 200f).coerceIn(0f, 1f) },
             modifier = Modifier
                 .weight(1f)
                 .height(12.dp)

@@ -23,7 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pastamon.domain.model.restaurant.MenuItem
 import com.pastamon.domain.model.restaurant.Restaurant
 import com.pastamon.domain.model.restaurant.Staff
@@ -273,7 +273,7 @@ private fun RestaurantStatsCard(restaurant: Restaurant) {
                 )
             }
             LinearProgressIndicator(
-                progress = restaurant.level / 10f,
+                progress = { restaurant.level / 10f },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp)
@@ -302,7 +302,7 @@ private fun RestaurantStatsCard(restaurant: Restaurant) {
                 )
             }
             LinearProgressIndicator(
-                progress = restaurant.reputation / 1000f,
+                progress = { restaurant.reputation / 1000f },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp)
@@ -393,7 +393,7 @@ private fun StaffSection(
                 staff.forEach { staffMember ->
                     StaffItem(staff = staffMember)
                     if (staffMember != staff.last()) {
-                        Divider(modifier = Modifier.padding(vertical = 8.dp))
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                     }
                 }
             }
@@ -462,7 +462,7 @@ private fun MenuSection(
                 dishes.take(5).forEach { dish ->
                     MenuItemRow(menuItem = dish)
                     if (dish != dishes.take(5).last()) {
-                        Divider(modifier = Modifier.padding(vertical = 4.dp))
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     }
                 }
                 if (dishes.size > 5) {

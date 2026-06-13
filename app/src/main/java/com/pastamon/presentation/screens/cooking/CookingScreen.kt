@@ -64,7 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pastamon.domain.model.cooking.Dish
 import com.pastamon.domain.model.cooking.DishQuality
 import com.pastamon.domain.model.cooking.Ingredient
@@ -631,7 +631,7 @@ private fun DishCard(
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 LinearProgressIndicator(
-                    progress = freshness,
+                    progress = { freshness },
                     modifier = Modifier
                         .weight(1f)
                         .height(6.dp)

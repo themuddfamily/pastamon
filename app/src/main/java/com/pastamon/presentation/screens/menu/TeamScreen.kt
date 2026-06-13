@@ -49,7 +49,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.pastamon.domain.model.pastamon.FreshnessLevel
 import com.pastamon.domain.model.pastamon.PastamonInstance
@@ -278,7 +278,7 @@ private fun PartySlotCard(
                         modifier = Modifier.width(24.dp)
                     )
                     LinearProgressIndicator(
-                        progress = hpPercentage.coerceIn(0f, 1f),
+                        progress = { hpPercentage.coerceIn(0f, 1f) },
                         modifier = Modifier
                             .weight(1f)
                             .height(8.dp)

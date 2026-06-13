@@ -282,7 +282,7 @@ private fun DrawScope.drawCheeseAttack(progress: Float) {
 
         val path = Path()
         path.moveTo(startX, 0f)
-        path.quadraticBezierTo(
+        path.quadraticTo(
             startX + 10f * sin(i.toFloat()),
             dripLength * 0.5f,
             startX,
@@ -390,8 +390,8 @@ private fun DrawScope.drawHerbAttack(progress: Float) {
         val leafSize = size.minDimension * 0.06f
 
         leafPath.moveTo(x, y - leafSize)
-        leafPath.quadraticBezierTo(x + leafSize, y, x, y + leafSize)
-        leafPath.quadraticBezierTo(x - leafSize, y, x, y - leafSize)
+        leafPath.quadraticTo(x + leafSize, y, x, y + leafSize)
+        leafPath.quadraticTo(x - leafSize, y, x, y - leafSize)
 
         rotate(angle * 180f / PI.toFloat(), Offset(x, y)) {
             drawPath(

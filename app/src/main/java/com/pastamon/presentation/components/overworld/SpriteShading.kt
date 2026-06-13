@@ -422,12 +422,12 @@ private fun DrawScope.drawTorso(p: CharacterPaint) {
         // Soft fabric folds falling from the underarms.
         val fold = Path().apply {
             moveTo(p.bodyL + w * 0.06f, h * 0.52f)
-            quadraticBezierTo(p.bodyL + w * 0.10f, h * 0.58f, p.bodyL + w * 0.055f, h * 0.645f)
+            quadraticTo(p.bodyL + w * 0.10f, h * 0.58f, p.bodyL + w * 0.055f, h * 0.645f)
         }
         drawPath(fold, color = p.outfit.shade.copy(alpha = 0.45f), style = Stroke(w * 0.010f, cap = StrokeCap.Round))
         val fold2 = Path().apply {
             moveTo(p.bodyR - w * 0.07f, h * 0.53f)
-            quadraticBezierTo(p.bodyR - w * 0.11f, h * 0.59f, p.bodyR - w * 0.065f, h * 0.65f)
+            quadraticTo(p.bodyR - w * 0.11f, h * 0.59f, p.bodyR - w * 0.065f, h * 0.65f)
         }
         drawPath(fold2, color = p.outfit.shade.copy(alpha = 0.45f), style = Stroke(w * 0.010f, cap = StrokeCap.Round))
     }

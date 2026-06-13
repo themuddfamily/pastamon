@@ -53,7 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.pastamon.domain.model.pastamon.PastamonType
 import com.pastamon.presentation.navigation.Screen
@@ -280,7 +280,7 @@ fun CompletionStatsHeader(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 LinearProgressIndicator(
-                    progress = seenProgress,
+                    progress = { seenProgress },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp)
@@ -291,7 +291,7 @@ fun CompletionStatsHeader(
             }
             Column(modifier = Modifier.weight(1f)) {
                 LinearProgressIndicator(
-                    progress = caughtProgress,
+                    progress = { caughtProgress },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp)

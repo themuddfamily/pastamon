@@ -443,7 +443,7 @@ private fun DrawScope.drawRoundBody(
         val ctrlY = (inner.y + outer.y) / 2f - radius * 0.06f
         val fold = Path().apply {
             moveTo(inner.x, inner.y)
-            quadraticBezierTo(ctrlX, ctrlY, outer.x, outer.y)
+            quadraticTo(ctrlX, ctrlY, outer.x, outer.y)
         }
         drawPath(fold, color = ramp.shade.copy(alpha = 0.50f), style = Stroke(width = radius * 0.045f, cap = StrokeCap.Round))
         translate(radius * 0.03f, radius * 0.035f) {
@@ -922,7 +922,7 @@ private fun DrawScope.drawDumplingBody(
         val inner = Offset(centerX + cos(angle) * width * 0.30f, centerY - sin(angle) * height * 0.26f)
         val fold = Path().apply {
             moveTo(edge.x, edge.y)
-            quadraticBezierTo(
+            quadraticTo(
                 (edge.x + inner.x) / 2f + height * 0.02f,
                 (edge.y + inner.y) / 2f,
                 inner.x, inner.y
@@ -1036,7 +1036,7 @@ private fun DrawScope.drawTail(
 
     val tailPath = Path()
     tailPath.moveTo(centerX + radius * 0.5f, centerY + radius * 0.3f)
-    tailPath.quadraticBezierTo(
+    tailPath.quadraticTo(
         centerX + radius + tailLength * 0.5f,
         centerY + radius * 0.5f * flip,
         centerX + radius + tailLength,
@@ -1082,13 +1082,13 @@ private fun DrawScope.drawWings(
     for (side in intArrayOf(-1, 1)) {
         val wingPath = Path()
         wingPath.moveTo(centerX + side * radius * 0.5f, centerY - radius * 0.3f)
-        wingPath.quadraticBezierTo(
+        wingPath.quadraticTo(
             centerX + side * radius * 1.5f,
             centerY - radius * 1.2f,
             centerX + side * radius * 0.8f,
             centerY - radius * 0.8f
         )
-        wingPath.quadraticBezierTo(
+        wingPath.quadraticTo(
             centerX + side * radius * 1.2f,
             centerY - radius * 0.5f,
             centerX + side * radius * 0.5f,
@@ -1112,7 +1112,7 @@ private fun DrawScope.drawWings(
         // Single vein
         val vein = Path()
         vein.moveTo(centerX + side * radius * 0.55f, centerY - radius * 0.35f)
-        vein.quadraticBezierTo(
+        vein.quadraticTo(
             centerX + side * radius * 0.95f,
             centerY - radius * 0.60f,
             centerX + side * radius * 1.15f,
