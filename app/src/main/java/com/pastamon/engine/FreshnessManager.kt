@@ -350,7 +350,7 @@ class FreshnessManager(
      */
     fun canEvolve(pastamonId: Long): Boolean? {
         val freshness = getCurrentFreshness(pastamonId) ?: return null
-        return freshness > MIN_FRESHNESS_FOR_EVOLUTION
+        return FreshnessLevel.canEvolveAt(freshness)
     }
 
     /**
