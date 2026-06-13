@@ -288,11 +288,13 @@ class BattleEngine(
         }
 
         // Execute second action (if the Pastamon can still act)
-        val canAct = if (playerGoesFirst) {
-            currentState.opponentSide.activePastamon?.isFainted == false
+        val secondActor = if (playerGoesFirst) {
+            currentState.opponentSide.activePastamon
         } else {
-            currentState.playerSide.activePastamon?.isFainted == false
+            currentState.playerSide.activePastamon
         }
+        val flinched = secondActor != null && VolatileStatus.FLINCHED in secondActor.volatileStatuses
+        val canAct = secondActor != null && !secondActor.isFainted && !flinched
 
         if (canAct) {
             val secondResult = executeAction(
@@ -302,6 +304,8 @@ class BattleEngine(
             )
             currentState = secondResult.newState
             events.addAll(secondResult.events)
+        } else if (flinched) {
+            events.add(BattleLogEntry(currentState.turnNumber, "${secondActor!!.species.name} flinched and couldn't move!", LogType.STATUS))
         }
 
         // End of turn processing
@@ -905,7 +909,8 @@ class BattleEngine(
             targetSpecies = wildPastamon.species,
             bowlType = BowlType.fromItemId(action.ballId),
             currentHp = wildPastamon.currentHp,
-            turnCount = state.turnNumber
+            turnCount = state.turnNumber,
+            random = random
         )
 
         return if (result.success) {
