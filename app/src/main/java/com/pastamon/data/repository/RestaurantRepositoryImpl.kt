@@ -68,7 +68,8 @@ class RestaurantRepositoryImpl @Inject constructor(
         val totalIncome = (incomePerHour * hoursPassed).toInt()
 
         // Update last collection time
-        restaurantDao.updateLastIncomeCollection(DEFAULT_RESTAURANT_ID, currentTime)
+        val newLastCollection = restaurant.lastIncomeCollection + hoursPassed * 60L * 60L * 1000L
+        restaurantDao.updateLastIncomeCollection(DEFAULT_RESTAURANT_ID, newLastCollection)
 
         return totalIncome
     }
