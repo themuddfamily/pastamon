@@ -3,6 +3,7 @@ package com.pastamon.presentation.screens.title
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pastamon.data.local.database.dao.PlayerDao
+import com.pastamon.engine.save.SaveManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,7 +49,8 @@ sealed class TitleNavigationEvent {
  */
 @HiltViewModel
 class TitleViewModel @Inject constructor(
-    private val playerDao: PlayerDao
+    private val playerDao: PlayerDao,
+    private val saveManager: SaveManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TitleUiState())
@@ -124,8 +126,7 @@ class TitleViewModel @Inject constructor(
     fun deleteSaveFile() {
         viewModelScope.launch {
             try {
-                val player = playerDao.getPlayer()
-                player?.let { playerDao.delete(it) }
+                saveManager.deleteSave()
                 _uiState.update {
                     it.copy(
                         saveExists = false,
