@@ -55,6 +55,7 @@ class CustomerGenerator @Inject constructor() {
         // Random variation of +/- 20%
         val variation = (baseCount * 0.2 * (Random.nextDouble() * 2 - 1)).toInt()
 
+        if (capacity <= 0) return 0
         return (baseCount + variation).coerceIn(1, capacity)
     }
 
