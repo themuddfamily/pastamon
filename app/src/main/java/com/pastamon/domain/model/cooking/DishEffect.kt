@@ -38,9 +38,8 @@ data class DishEffect(
         statBoosts = (this.statBoosts.keys + other.statBoosts.keys).associateWith { stat ->
             val thisBoost = this.statBoosts[stat] ?: 1.0f
             val otherBoost = other.statBoosts[stat] ?: 1.0f
-            // Multiply the boost portions together
-            val combinedBoost = ((thisBoost - 1.0f) + (otherBoost - 1.0f))
-            1.0f + combinedBoost
+            // Multiply the boost portions together (e.g., 1.3 * 1.2 = 1.56)
+            thisBoost * otherBoost
         },
         freshnessRestore = (this.freshnessRestore + other.freshnessRestore).coerceIn(0f, 1f),
         specialEffect = other.specialEffect ?: this.specialEffect,

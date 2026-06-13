@@ -36,10 +36,18 @@ class RestaurantSimulator @Inject constructor(
 
     private fun calculateMenuIncome(restaurant: Restaurant): Int {
         val availableDishes = restaurant.menu.dishes.filter { it.isAvailable }
+
+        if (availableDishes.isEmpty()) {
+            // No dishes available (all disabled or sold out) - earn nothing.
+            // Surface this explicitly instead of hiding it behind a coerceAtLeast(1) divide.
+            println("RestaurantSimulator: no available dishes for '${restaurant.name}' - income is 0")
+            return 0
+        }
+
         val customerCount = estimateCustomerCount(restaurant)
 
         return availableDishes.sumOf { dish ->
-            val ordersForDish = customerCount / availableDishes.size.coerceAtLeast(1)
+            val ordersForDish = customerCount / availableDishes.size
             dish.price * ordersForDish
         }
     }

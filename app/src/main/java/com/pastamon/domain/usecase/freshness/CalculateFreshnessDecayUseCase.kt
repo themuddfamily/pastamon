@@ -143,7 +143,7 @@ class CalculateFreshnessDecayUseCase {
 
         // Scale decay based on damage severity
         val scaleFactor = when {
-            damagePercentage <= LOW_DAMAGE_THRESHOLD -> 0f
+            damagePercentage < LOW_DAMAGE_THRESHOLD -> 0f
             damagePercentage >= HIGH_DAMAGE_THRESHOLD -> 1f
             else -> (damagePercentage - LOW_DAMAGE_THRESHOLD) / (HIGH_DAMAGE_THRESHOLD - LOW_DAMAGE_THRESHOLD)
         }

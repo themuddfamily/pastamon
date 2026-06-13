@@ -140,6 +140,19 @@ class ProcessCustomerUseCase @Inject constructor() {
     }
 
     fun processMultipleCustomers(restaurant: Restaurant, customerCount: Int): BatchCustomerResult {
+        if (customerCount <= 0) {
+            // No customers to process; return zeroed result instead of NaN from .average() on empty.
+            return BatchCustomerResult(
+                customerCount = 0,
+                totalRevenue = 0,
+                totalReputationChange = 0,
+                averageSatisfaction = 0,
+                satisfiedCustomers = 0,
+                dissatisfiedCustomers = 0,
+                individualResults = emptyList()
+            )
+        }
+
         val results = List(customerCount) { invoke(restaurant) }
 
         val totalRevenue = results.sumOf { it.revenue }

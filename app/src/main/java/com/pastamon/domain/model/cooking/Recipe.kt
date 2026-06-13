@@ -38,6 +38,11 @@ data class Recipe(
      * @return true if all required ingredients are present
      */
     fun canBeMadeWith(ingredientIds: List<String>): Boolean {
+        // TODO: Recipe currently models required ingredients as a List<String> with no per-ingredient
+        // quantity. When the model is extended with quantities (e.g., Map<String, Int> or
+        // List<RequiredIngredient(id, qty)>), update this check to group `ingredientIds` by id and
+        // ensure each required (id, qty) is satisfied by the count in the provided list rather than
+        // mere presence.
         return allRequiredIngredients.all { it in ingredientIds }
     }
 
