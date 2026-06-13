@@ -2,6 +2,7 @@ package com.pastamon.core.base
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -77,6 +78,8 @@ abstract class BaseViewModel : ViewModel() {
             try {
                 if (showLoading) setLoading(true)
                 block()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 onError?.invoke(e) ?: handleError(e)
             } finally {
