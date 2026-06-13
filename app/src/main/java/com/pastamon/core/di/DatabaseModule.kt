@@ -2,6 +2,7 @@ package com.pastamon.core.di
 
 import android.content.Context
 import androidx.room.Room
+import com.pastamon.core.util.Constants
 import com.pastamon.data.local.database.PastamonDatabase
 import com.pastamon.data.local.database.dao.BattleRecordDao
 import com.pastamon.data.local.database.dao.InventoryDao
@@ -22,8 +23,6 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
 
-    private const val DATABASE_NAME = "pastamon_database"
-
     @Provides
     @Singleton
     fun providePastamonDatabase(
@@ -32,7 +31,7 @@ object DatabaseModule {
         return Room.databaseBuilder(
             context,
             PastamonDatabase::class.java,
-            DATABASE_NAME
+            Constants.DATABASE_NAME
         )
             .fallbackToDestructiveMigration()
             .build()

@@ -1,17 +1,13 @@
 package com.pastamon.data.local.database.dao
 
 import androidx.room.Dao
-import androidx.room.Delete
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
-import androidx.room.Update
 import com.pastamon.data.local.database.entities.InventoryEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-abstract class InventoryDao {
+abstract class InventoryDao : BaseDao<InventoryEntity> {
 
     @Transaction
     open suspend fun setItemQuantity(itemId: String, quantity: Int) {
@@ -51,21 +47,12 @@ abstract class InventoryDao {
     @Query("SELECT * FROM inventory WHERE itemId = :itemId")
     abstract fun getByItemIdFlow(itemId: String): Flow<InventoryEntity?>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract suspend fun insert(item: InventoryEntity): Long
-
     /**
      * Inserts a new row letting SQLite assign the id. Unlike [insert] with id = 0,
      * this never replaces an existing row (the entity's id is not auto-generated).
      */
     @Query("INSERT INTO inventory (itemId, quantity) VALUES (:itemId, :quantity)")
     abstract suspend fun insertNew(itemId: String, quantity: Int)
-
-    @Update
-    abstract suspend fun update(item: InventoryEntity)
-
-    @Delete
-    abstract suspend fun delete(item: InventoryEntity)
 
     @Query("UPDATE inventory SET quantity = :quantity WHERE id = :id")
     abstract suspend fun updateQuantity(id: Long, quantity: Int)

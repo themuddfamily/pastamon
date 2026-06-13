@@ -1,8 +1,9 @@
 .gradle/
 build/
 app/build/
+.kotlin/
 local.properties
 .idea/
 nul
 *.apk
-.claude/settings.local.json
+.claude/

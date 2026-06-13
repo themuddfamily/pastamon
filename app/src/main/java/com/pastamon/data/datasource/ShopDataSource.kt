@@ -72,316 +72,44 @@ class ShopDataSource @Inject constructor() {
             "full_heal" to fromCatalog("full_heal", stock = 30),
             "revive" to fromCatalog("revive", stock = 15),
             "max_revive" to fromCatalog("max_revive", stock = 5),
-            "escape_rope" to ShopItem(
-                id = "escape_rope",
-                name = "Escape Rope",
-                description = "Escape from dungeons instantly.",
-                buyPrice = 550,
-                sellPrice = 275,
-                category = ItemCategory.HEALING,
-                stock = 20
-            ),
-            "repel" to ShopItem(
-                id = "repel",
-                name = "Repel",
-                description = "Prevents weak wild encounters for 100 steps.",
-                buyPrice = 350,
-                sellPrice = 175,
-                category = ItemCategory.HEALING,
-                stock = 30
-            ),
-            "super_repel" to ShopItem(
-                id = "super_repel",
-                name = "Super Repel",
-                description = "Prevents weak wild encounters for 200 steps.",
-                buyPrice = 500,
-                sellPrice = 250,
-                category = ItemCategory.HEALING,
-                stock = 20
-            ),
-            "max_repel" to ShopItem(
-                id = "max_repel",
-                name = "Max Repel",
-                description = "Prevents weak wild encounters for 250 steps.",
-                buyPrice = 700,
-                sellPrice = 350,
-                category = ItemCategory.HEALING,
-                stock = 15
-            ),
+            "escape_rope" to fromCatalog("escape_rope", stock = 20),
+            "repel" to fromCatalog("repel", stock = 30),
+            "super_repel" to fromCatalog("super_repel", stock = 20),
+            "max_repel" to fromCatalog("max_repel", stock = 15),
 
             // ===================
             // KITCHEN INGREDIENTS
             // ===================
-            "flour" to ShopItem(
-                id = "flour",
-                name = "Semolina Flour",
-                description = "High-quality flour for making fresh pasta.",
-                buyPrice = 100,
-                sellPrice = 50,
-                category = ItemCategory.INGREDIENT,
-                stock = 99
-            ),
-            "egg" to ShopItem(
-                id = "egg",
-                name = "Fresh Egg",
-                description = "Farm-fresh eggs for rich pasta dough.",
-                buyPrice = 80,
-                sellPrice = 40,
-                category = ItemCategory.INGREDIENT,
-                stock = 99
-            ),
-            "tomato" to ShopItem(
-                id = "tomato",
-                name = "San Marzano Tomato",
-                description = "Premium tomatoes for authentic sauce.",
-                buyPrice = 150,
-                sellPrice = 75,
-                category = ItemCategory.INGREDIENT,
-                stock = 50
-            ),
-            "olive_oil" to ShopItem(
-                id = "olive_oil",
-                name = "Extra Virgin Olive Oil",
-                description = "Cold-pressed oil from Tuscan olives.",
-                buyPrice = 300,
-                sellPrice = 150,
-                category = ItemCategory.INGREDIENT,
-                stock = 30
-            ),
-            "garlic" to ShopItem(
-                id = "garlic",
-                name = "Italian Garlic",
-                description = "Aromatic garlic cloves.",
-                buyPrice = 50,
-                sellPrice = 25,
-                category = ItemCategory.INGREDIENT,
-                stock = 99
-            ),
-            "basil" to ShopItem(
-                id = "basil",
-                name = "Fresh Basil",
-                description = "Fragrant basil leaves from Genoa.",
-                buyPrice = 120,
-                sellPrice = 60,
-                category = ItemCategory.INGREDIENT,
-                stock = 50
-            ),
-            "parmesan" to ShopItem(
-                id = "parmesan",
-                name = "Parmigiano-Reggiano",
-                description = "Aged 24-month Parmesan cheese.",
-                buyPrice = 500,
-                sellPrice = 250,
-                category = ItemCategory.INGREDIENT,
-                stock = 20
-            ),
-            "mozzarella" to ShopItem(
-                id = "mozzarella",
-                name = "Fresh Mozzarella",
-                description = "Creamy buffalo mozzarella.",
-                buyPrice = 350,
-                sellPrice = 175,
-                category = ItemCategory.INGREDIENT,
-                stock = 25
-            ),
-            "pecorino" to ShopItem(
-                id = "pecorino",
-                name = "Pecorino Romano",
-                description = "Sharp sheep's milk cheese.",
-                buyPrice = 400,
-                sellPrice = 200,
-                category = ItemCategory.INGREDIENT,
-                stock = 20
-            ),
-            "pancetta" to ShopItem(
-                id = "pancetta",
-                name = "Pancetta",
-                description = "Italian cured pork belly.",
-                buyPrice = 450,
-                sellPrice = 225,
-                category = ItemCategory.INGREDIENT,
-                stock = 20
-            ),
-            "guanciale" to ShopItem(
-                id = "guanciale",
-                name = "Guanciale",
-                description = "Premium cured pork jowl for carbonara.",
-                buyPrice = 600,
-                sellPrice = 300,
-                category = ItemCategory.INGREDIENT,
-                stock = 15
-            ),
-            "prosciutto" to ShopItem(
-                id = "prosciutto",
-                name = "Prosciutto di Parma",
-                description = "Aged Italian ham.",
-                buyPrice = 700,
-                sellPrice = 350,
-                category = ItemCategory.INGREDIENT,
-                stock = 15
-            ),
-            "cream" to ShopItem(
-                id = "cream",
-                name = "Heavy Cream",
-                description = "Rich cream for alfredo sauce.",
-                buyPrice = 200,
-                sellPrice = 100,
-                category = ItemCategory.INGREDIENT,
-                stock = 40
-            ),
-            "white_wine" to ShopItem(
-                id = "white_wine",
-                name = "White Wine",
-                description = "Dry white wine for cooking.",
-                buyPrice = 350,
-                sellPrice = 175,
-                category = ItemCategory.INGREDIENT,
-                stock = 25
-            ),
-            "red_pepper" to ShopItem(
-                id = "red_pepper",
-                name = "Calabrian Chili",
-                description = "Spicy red pepper flakes.",
-                buyPrice = 180,
-                sellPrice = 90,
-                category = ItemCategory.INGREDIENT,
-                stock = 40
-            ),
-            "black_pepper" to ShopItem(
-                id = "black_pepper",
-                name = "Black Pepper",
-                description = "Freshly ground black peppercorns.",
-                buyPrice = 100,
-                sellPrice = 50,
-                category = ItemCategory.INGREDIENT,
-                stock = 50
-            ),
-            "saffron" to ShopItem(
-                id = "saffron",
-                name = "Saffron",
-                description = "Precious saffron threads from L'Aquila.",
-                buyPrice = 1500,
-                sellPrice = 750,
-                category = ItemCategory.INGREDIENT,
-                stock = 5
-            ),
-            "truffle" to ShopItem(
-                id = "truffle",
-                name = "White Truffle",
-                description = "Rare Alba white truffle.",
-                buyPrice = 3000,
-                sellPrice = 1500,
-                category = ItemCategory.INGREDIENT,
-                stock = 3
-            ),
-            "anchovy" to ShopItem(
-                id = "anchovy",
-                name = "Anchovies",
-                description = "Salt-cured anchovies from Sicily.",
-                buyPrice = 250,
-                sellPrice = 125,
-                category = ItemCategory.INGREDIENT,
-                stock = 30
-            ),
-            "clam" to ShopItem(
-                id = "clam",
-                name = "Fresh Clams",
-                description = "Vongole for pasta alle vongole.",
-                buyPrice = 400,
-                sellPrice = 200,
-                category = ItemCategory.INGREDIENT,
-                stock = 20
-            ),
-            "shrimp" to ShopItem(
-                id = "shrimp",
-                name = "Gamberi",
-                description = "Large Mediterranean shrimp.",
-                buyPrice = 500,
-                sellPrice = 250,
-                category = ItemCategory.INGREDIENT,
-                stock = 20
-            ),
-            "calamari" to ShopItem(
-                id = "calamari",
-                name = "Calamari",
-                description = "Fresh squid rings.",
-                buyPrice = 450,
-                sellPrice = 225,
-                category = ItemCategory.INGREDIENT,
-                stock = 20
-            ),
-            "mushroom" to ShopItem(
-                id = "mushroom",
-                name = "Porcini Mushrooms",
-                description = "Earthy wild porcini mushrooms.",
-                buyPrice = 600,
-                sellPrice = 300,
-                category = ItemCategory.INGREDIENT,
-                stock = 15
-            ),
-            "artichoke" to ShopItem(
-                id = "artichoke",
-                name = "Roman Artichoke",
-                description = "Tender artichoke hearts.",
-                buyPrice = 350,
-                sellPrice = 175,
-                category = ItemCategory.INGREDIENT,
-                stock = 20
-            ),
-            "zucchini" to ShopItem(
-                id = "zucchini",
-                name = "Zucchini",
-                description = "Fresh Italian zucchini.",
-                buyPrice = 120,
-                sellPrice = 60,
-                category = ItemCategory.INGREDIENT,
-                stock = 40
-            ),
-            "eggplant" to ShopItem(
-                id = "eggplant",
-                name = "Eggplant",
-                description = "Sicilian eggplant for pasta alla norma.",
-                buyPrice = 150,
-                sellPrice = 75,
-                category = ItemCategory.INGREDIENT,
-                stock = 35
-            ),
-            "spinach" to ShopItem(
-                id = "spinach",
-                name = "Fresh Spinach",
-                description = "Tender spinach leaves.",
-                buyPrice = 100,
-                sellPrice = 50,
-                category = ItemCategory.INGREDIENT,
-                stock = 40
-            ),
-            "pine_nuts" to ShopItem(
-                id = "pine_nuts",
-                name = "Pine Nuts",
-                description = "Toasted pine nuts for pesto.",
-                buyPrice = 400,
-                sellPrice = 200,
-                category = ItemCategory.INGREDIENT,
-                stock = 20
-            ),
-            "ricotta" to ShopItem(
-                id = "ricotta",
-                name = "Fresh Ricotta",
-                description = "Creamy ricotta cheese.",
-                buyPrice = 280,
-                sellPrice = 140,
-                category = ItemCategory.INGREDIENT,
-                stock = 25
-            ),
-            "gorgonzola" to ShopItem(
-                id = "gorgonzola",
-                name = "Gorgonzola",
-                description = "Creamy blue cheese.",
-                buyPrice = 450,
-                sellPrice = 225,
-                category = ItemCategory.INGREDIENT,
-                stock = 15
-            ),
+            "flour" to fromCatalog("flour", stock = 99),
+            "egg" to fromCatalog("egg", stock = 99),
+            "tomato" to fromCatalog("tomato", stock = 50),
+            "olive_oil" to fromCatalog("olive_oil", stock = 30),
+            "garlic" to fromCatalog("garlic", stock = 99),
+            "basil" to fromCatalog("basil", stock = 50),
+            "parmesan" to fromCatalog("parmesan", stock = 20),
+            "mozzarella" to fromCatalog("mozzarella", stock = 25),
+            "pecorino" to fromCatalog("pecorino", stock = 20),
+            "pancetta" to fromCatalog("pancetta", stock = 20),
+            "guanciale" to fromCatalog("guanciale", stock = 15),
+            "prosciutto" to fromCatalog("prosciutto", stock = 15),
+            "cream" to fromCatalog("cream", stock = 40),
+            "white_wine" to fromCatalog("white_wine", stock = 25),
+            "red_pepper" to fromCatalog("red_pepper", stock = 40),
+            "black_pepper" to fromCatalog("black_pepper", stock = 50),
+            "saffron" to fromCatalog("saffron", stock = 5),
+            "truffle" to fromCatalog("truffle", stock = 3),
+            "anchovy" to fromCatalog("anchovy", stock = 30),
+            "clam" to fromCatalog("clam", stock = 20),
+            "shrimp" to fromCatalog("shrimp", stock = 20),
+            "calamari" to fromCatalog("calamari", stock = 20),
+            "mushroom" to fromCatalog("mushroom", stock = 15),
+            "artichoke" to fromCatalog("artichoke", stock = 20),
+            "zucchini" to fromCatalog("zucchini", stock = 40),
+            "eggplant" to fromCatalog("eggplant", stock = 35),
+            "spinach" to fromCatalog("spinach", stock = 40),
+            "pine_nuts" to fromCatalog("pine_nuts", stock = 20),
+            "ricotta" to fromCatalog("ricotta", stock = 25),
+            "gorgonzola" to fromCatalog("gorgonzola", stock = 15),
 
             // ===================
             // BATTLE ITEMS
@@ -389,218 +117,50 @@ class ShopDataSource @Inject constructor() {
             "x_attack" to fromCatalog("x_attack", stock = 30),
             "x_defense" to fromCatalog("x_defense", stock = 30),
             "x_speed" to fromCatalog("x_speed", stock = 30),
-            "x_accuracy" to ShopItem(
-                id = "x_accuracy",
-                name = "X Accuracy",
-                description = "Raises accuracy during battle.",
-                buyPrice = 950,
-                sellPrice = 475,
-                category = ItemCategory.BATTLE,
-                stock = 20
-            ),
-            "x_sp_atk" to ShopItem(
-                id = "x_sp_atk",
-                name = "X Sp. Atk",
-                description = "Raises Special Attack during battle.",
-                buyPrice = 350,
-                sellPrice = 175,
-                category = ItemCategory.BATTLE,
-                stock = 30
-            ),
-            "x_sp_def" to ShopItem(
-                id = "x_sp_def",
-                name = "X Sp. Def",
-                description = "Raises Special Defense during battle.",
-                buyPrice = 350,
-                sellPrice = 175,
-                category = ItemCategory.BATTLE,
-                stock = 30
-            ),
+            "x_accuracy" to fromCatalog("x_accuracy", stock = 20),
+            "x_sp_atk" to fromCatalog("x_sp_atk", stock = 30),
+            "x_sp_def" to fromCatalog("x_sp_def", stock = 30),
             "dire_hit" to fromCatalog("dire_hit", stock = 20),
             "guard_spec" to fromCatalog("guard_spec", stock = 20),
-            "fluffy_tail" to ShopItem(
-                id = "fluffy_tail",
-                name = "Fluffy Tail",
-                description = "Guarantees escape from wild battles.",
-                buyPrice = 1000,
-                sellPrice = 500,
-                category = ItemCategory.BATTLE,
-                stock = 10
-            ),
+            "fluffy_tail" to fromCatalog("fluffy_tail", stock = 10),
 
             // ===================
             // HELD ITEMS
             // ===================
-            "focus_band" to ShopItem(
-                id = "focus_band",
-                name = "Focus Band",
-                description = "May prevent fainting from a lethal hit.",
-                buyPrice = 4000,
-                sellPrice = 2000,
-                category = ItemCategory.HELD,
-                stock = 5
-            ),
+            "focus_band" to fromCatalog("focus_band", stock = 5),
             "leftovers" to fromCatalog("leftovers", stock = 3),
-            "quick_claw" to ShopItem(
-                id = "quick_claw",
-                name = "Quick Claw",
-                description = "May allow holder to move first.",
-                buyPrice = 3000,
-                sellPrice = 1500,
-                category = ItemCategory.HELD,
-                stock = 5
-            ),
-            "choice_band" to ShopItem(
-                id = "choice_band",
-                name = "Choice Band",
-                description = "Boosts Attack but locks into one move.",
-                buyPrice = 8000,
-                sellPrice = 4000,
-                category = ItemCategory.HELD,
-                stock = 2
-            ),
-            "choice_specs" to ShopItem(
-                id = "choice_specs",
-                name = "Choice Specs",
-                description = "Boosts Sp. Atk but locks into one move.",
-                buyPrice = 8000,
-                sellPrice = 4000,
-                category = ItemCategory.HELD,
-                stock = 2
-            ),
-            "choice_scarf" to ShopItem(
-                id = "choice_scarf",
-                name = "Choice Scarf",
-                description = "Boosts Speed but locks into one move.",
-                buyPrice = 8000,
-                sellPrice = 4000,
-                category = ItemCategory.HELD,
-                stock = 2
-            ),
+            "quick_claw" to fromCatalog("quick_claw", stock = 5),
+            "choice_band" to fromCatalog("choice_band", stock = 2),
+            "choice_specs" to fromCatalog("choice_specs", stock = 2),
+            "choice_scarf" to fromCatalog("choice_scarf", stock = 2),
             "life_orb" to fromCatalog("life_orb", stock = 3),
 
             // ===================
             // REGIONAL SPECIALTY ITEMS
             // ===================
             // Napoli Region
-            "neapolitan_yeast" to ShopItem(
-                id = "neapolitan_yeast",
-                name = "Neapolitan Yeast",
-                description = "Special yeast for authentic pizza dough.",
-                buyPrice = 800,
-                sellPrice = 400,
-                category = ItemCategory.INGREDIENT,
-                stock = 10
-            ),
-            "vesuvio_salt" to ShopItem(
-                id = "vesuvio_salt",
-                name = "Vesuvio Salt",
-                description = "Mineral-rich salt from volcanic soil.",
-                buyPrice = 600,
-                sellPrice = 300,
-                category = ItemCategory.INGREDIENT,
-                stock = 15
-            ),
+            "neapolitan_yeast" to fromCatalog("neapolitan_yeast", stock = 10),
+            "vesuvio_salt" to fromCatalog("vesuvio_salt", stock = 15),
 
             // Bologna Region
-            "bolognese_ragu" to ShopItem(
-                id = "bolognese_ragu",
-                name = "Authentic Ragu",
-                description = "Traditional Bolognese meat sauce.",
-                buyPrice = 900,
-                sellPrice = 450,
-                category = ItemCategory.INGREDIENT,
-                stock = 10
-            ),
-            "mortadella" to ShopItem(
-                id = "mortadella",
-                name = "Mortadella",
-                description = "Classic Bologna sausage.",
-                buyPrice = 550,
-                sellPrice = 275,
-                category = ItemCategory.INGREDIENT,
-                stock = 15
-            ),
+            "bolognese_ragu" to fromCatalog("bolognese_ragu", stock = 10),
+            "mortadella" to fromCatalog("mortadella", stock = 15),
 
             // Roma Region
-            "cacio_cheese" to ShopItem(
-                id = "cacio_cheese",
-                name = "Cacio e Pepe Cheese",
-                description = "Aged cheese perfect for cacio e pepe.",
-                buyPrice = 700,
-                sellPrice = 350,
-                category = ItemCategory.INGREDIENT,
-                stock = 12
-            ),
-            "roman_artichoke" to ShopItem(
-                id = "roman_artichoke",
-                name = "Carciofo Romanesco",
-                description = "Tender Roman-style artichoke.",
-                buyPrice = 500,
-                sellPrice = 250,
-                category = ItemCategory.INGREDIENT,
-                stock = 15
-            ),
+            "cacio_cheese" to fromCatalog("cacio_cheese", stock = 12),
+            "roman_artichoke" to fromCatalog("roman_artichoke", stock = 15),
 
             // Sicilia Region
-            "pistacchio" to ShopItem(
-                id = "pistacchio",
-                name = "Bronte Pistachio",
-                description = "Rare green pistachios from Bronte.",
-                buyPrice = 1200,
-                sellPrice = 600,
-                category = ItemCategory.INGREDIENT,
-                stock = 8
-            ),
-            "bottarga" to ShopItem(
-                id = "bottarga",
-                name = "Bottarga",
-                description = "Cured fish roe from Sardinia.",
-                buyPrice = 1800,
-                sellPrice = 900,
-                category = ItemCategory.INGREDIENT,
-                stock = 5
-            ),
+            "pistacchio" to fromCatalog("pistacchio", stock = 8),
+            "bottarga" to fromCatalog("bottarga", stock = 5),
 
             // Venezia Region
-            "squid_ink" to ShopItem(
-                id = "squid_ink",
-                name = "Squid Ink",
-                description = "Fresh ink for nero di seppia.",
-                buyPrice = 800,
-                sellPrice = 400,
-                category = ItemCategory.INGREDIENT,
-                stock = 10
-            ),
-            "radicchio" to ShopItem(
-                id = "radicchio",
-                name = "Treviso Radicchio",
-                description = "Bitter red chicory from Veneto.",
-                buyPrice = 350,
-                sellPrice = 175,
-                category = ItemCategory.INGREDIENT,
-                stock = 20
-            ),
+            "squid_ink" to fromCatalog("squid_ink", stock = 10),
+            "radicchio" to fromCatalog("radicchio", stock = 20),
 
             // Liguria Region
-            "pesto_genovese" to ShopItem(
-                id = "pesto_genovese",
-                name = "Pesto Genovese",
-                description = "Authentic Genovese basil pesto.",
-                buyPrice = 600,
-                sellPrice = 300,
-                category = ItemCategory.INGREDIENT,
-                stock = 15
-            ),
-            "focaccia_herbs" to ShopItem(
-                id = "focaccia_herbs",
-                name = "Ligurian Herbs",
-                description = "Mixed herbs for focaccia.",
-                buyPrice = 280,
-                sellPrice = 140,
-                category = ItemCategory.INGREDIENT,
-                stock = 25
-            )
+            "pesto_genovese" to fromCatalog("pesto_genovese", stock = 15),
+            "focaccia_herbs" to fromCatalog("focaccia_herbs", stock = 25)
         )
 
         /**

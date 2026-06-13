@@ -21,14 +21,12 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.ViewList
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,10 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,6 +52,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.pastamon.domain.model.pastamon.PastamonType
 import com.pastamon.presentation.navigation.Screen
+import com.pastamon.presentation.screens.components.common.ErrorBox
+import com.pastamon.presentation.screens.components.common.LoadingBox
+import com.pastamon.presentation.screens.components.common.PastaScaffold
 import com.pastamon.presentation.screens.pastadex.components.pastamon.PastadexGridCard
 import com.pastamon.presentation.screens.pastadex.components.pastamon.PastadexListItem
 import com.pastamon.presentation.screens.pastadex.components.pastamon.TypeBadge
@@ -79,58 +77,45 @@ fun PastadexScreen(
     var showSortMenu by remember { mutableStateOf(false) }
     var showTypeFilter by remember { mutableStateOf(false) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Pastadex") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(
-                            imageVector = Icons.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                },
-                actions = {
-                    // View toggle
-                    IconButton(onClick = { isGridView = !isGridView }) {
-                        Icon(
-                            imageVector = if (isGridView) Icons.Default.ViewList else Icons.Default.GridView,
-                            contentDescription = if (isGridView) "List view" else "Grid view"
-                        )
-                    }
-
-                    // Sort button
-                    Box {
-                        IconButton(onClick = { showSortMenu = true }) {
-                            Icon(
-                                imageVector = Icons.Filled.Sort,
-                                contentDescription = "Sort"
-                            )
-                        }
-                        SortDropdownMenu(
-                            expanded = showSortMenu,
-                            currentSort = uiState.sortOrder,
-                            onDismiss = { showSortMenu = false },
-                            onSortSelected = { sortOrder ->
-                                viewModel.setSortOrder(sortOrder)
-                                showSortMenu = false
-                            }
-                        )
-                    }
-
-                    // Filter button
-                    IconButton(onClick = { showTypeFilter = !showTypeFilter }) {
-                        Icon(
-                            imageVector = Icons.Default.FilterList,
-                            contentDescription = "Filter"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
+    PastaScaffold(
+        title = "Pastadex",
+        onBack = { navController.popBackStack() },
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        actions = {
+            // View toggle
+            IconButton(onClick = { isGridView = !isGridView }) {
+                Icon(
+                    imageVector = if (isGridView) Icons.Default.ViewList else Icons.Default.GridView,
+                    contentDescription = if (isGridView) "List view" else "Grid view"
                 )
-            )
+            }
+
+            // Sort button
+            Box {
+                IconButton(onClick = { showSortMenu = true }) {
+                    Icon(
+                        imageVector = Icons.Filled.Sort,
+                        contentDescription = "Sort"
+                    )
+                }
+                SortDropdownMenu(
+                    expanded = showSortMenu,
+                    currentSort = uiState.sortOrder,
+                    onDismiss = { showSortMenu = false },
+                    onSortSelected = { sortOrder ->
+                        viewModel.setSortOrder(sortOrder)
+                        showSortMenu = false
+                    }
+                )
+            }
+
+            // Filter button
+            IconButton(onClick = { showTypeFilter = !showTypeFilter }) {
+                Icon(
+                    imageVector = Icons.Default.FilterList,
+                    contentDescription = "Filter"
+                )
+            }
         }
     ) { paddingValues ->
         Column(
@@ -179,24 +164,10 @@ fun PastadexScreen(
 
             // Loading indicator
             if (uiState.isLoading) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
+                LoadingBox()
             } else if (uiState.error != null) {
                 // Error state
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = uiState.error ?: "An error occurred",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                }
+                ErrorBox(message = uiState.error ?: "An error occurred")
             } else {
                 // Entries list/grid
                 if (isGridView) {

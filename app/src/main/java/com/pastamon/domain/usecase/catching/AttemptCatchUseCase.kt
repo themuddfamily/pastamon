@@ -48,7 +48,8 @@ class AttemptCatchUseCase @Inject constructor(
         playerLevel: Int = 50,
         turnCount: Int = 1,
         isNight: Boolean = false,
-        alreadyCaught: Boolean = false
+        alreadyCaught: Boolean = false,
+        random: Random = Random.Default
     ): CatchAttemptResult {
         // Calculate catch rate
         val catchRateResult = calculateCatchRateUseCase(
@@ -73,7 +74,7 @@ class AttemptCatchUseCase @Inject constructor(
         }
 
         // Simulate shake checks
-        val shakeCount = simulateShakes(catchRateResult.shakeProbability)
+        val shakeCount = simulateShakes(catchRateResult.shakeProbability, random)
 
         val success = shakeCount == SHAKE_COUNT_SUCCESS
         val message = generateMessage(success, shakeCount, targetSpecies.name)
@@ -91,11 +92,11 @@ class AttemptCatchUseCase @Inject constructor(
      * Each shake has a chance to succeed based on shake probability.
      * Returns the number of successful shakes (0-4).
      */
-    private fun simulateShakes(shakeProbability: Float): Int {
+    private fun simulateShakes(shakeProbability: Float, random: Random = Random.Default): Int {
         var successfulShakes = 0
 
         for (i in 0 until TOTAL_SHAKES) {
-            if (Random.nextFloat() < shakeProbability) {
+            if (random.nextFloat() < shakeProbability) {
                 successfulShakes++
             } else {
                 // Failed a shake, break out

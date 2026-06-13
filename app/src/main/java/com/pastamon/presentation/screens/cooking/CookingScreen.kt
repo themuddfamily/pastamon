@@ -1,19 +1,11 @@
 package com.pastamon.presentation.screens.cooking
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,28 +23,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.LocalDining
-import androidx.compose.material.icons.filled.LunchDining
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -68,14 +48,24 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pastamon.domain.model.cooking.Dish
 import com.pastamon.domain.model.cooking.DishQuality
 import com.pastamon.domain.model.cooking.Ingredient
+import com.pastamon.presentation.screens.components.common.CircularIconBadge
+import com.pastamon.presentation.screens.components.common.LabelValueRow
+import com.pastamon.presentation.screens.components.common.LoadingBox
+import com.pastamon.presentation.screens.components.common.PastaButton
+import com.pastamon.presentation.screens.components.common.PastaButtonVariant
+import com.pastamon.presentation.screens.components.common.PastaErrorDialog
+import com.pastamon.presentation.screens.components.common.PastaScaffold
+import com.pastamon.presentation.screens.components.common.PastaSectionCard
+import com.pastamon.presentation.theme.ErrorRed
+import com.pastamon.presentation.theme.GoldStar
 import com.pastamon.presentation.theme.PrimaryGolden
 import com.pastamon.presentation.theme.SecondaryTomato
+import com.pastamon.presentation.theme.SuccessGreen
 
 /**
  * Main Cooking Screen.
  * Displays the kitchen interface with recipe book, ingredients, cooking station, and lunch box.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CookingScreen(
     viewModel: CookingViewModel = hiltViewModel(),
@@ -108,29 +98,10 @@ fun CookingScreen(
         return
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Kitchen",
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = PrimaryGolden.copy(alpha = 0.9f),
-                    titleContentColor = Color(0xFF442B10)
-                )
-            )
-        }
+    PastaScaffold(
+        title = "Kitchen",
+        onBack = onNavigateBack,
+        containerColor = PrimaryGolden.copy(alpha = 0.9f)
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -138,9 +109,7 @@ fun CookingScreen(
                 .padding(paddingValues)
         ) {
             if (uiState.isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center)
-                )
+                LoadingBox()
             } else {
                 CookingContent(
                     uiState = uiState,
@@ -160,15 +129,9 @@ fun CookingScreen(
 
             // Error Dialog
             if (uiState.errorMessage != null) {
-                AlertDialog(
-                    onDismissRequest = { viewModel.clearError() },
-                    title = { Text("Error") },
-                    text = { Text(uiState.errorMessage!!) },
-                    confirmButton = {
-                        TextButton(onClick = { viewModel.clearError() }) {
-                            Text("OK")
-                        }
-                    }
+                PastaErrorDialog(
+                    message = uiState.errorMessage!!,
+                    onDismiss = { viewModel.clearError() }
                 )
             }
         }
@@ -249,20 +212,12 @@ private fun RecipeBookButton(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.2f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Book,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
+                CircularIconBadge(
+                    icon = Icons.Default.Book,
+                    size = 56.dp,
+                    backgroundColor = Color.White.copy(alpha = 0.2f),
+                    tint = Color.White
+                )
                 Spacer(modifier = Modifier.width(16.dp))
                 Column {
                     Text(
@@ -379,40 +334,25 @@ private fun CookingStationCard(
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Button(
+                    PastaButton(
+                        text = "Change",
                         onClick = onSelectRecipe,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.secondary
-                        )
-                    ) {
-                        Text("Change")
-                    }
+                        variant = PastaButtonVariant.SECONDARY
+                    )
 
-                    Button(
+                    PastaButton(
+                        text = "Start Cooking",
                         onClick = onStartCooking,
                         enabled = hasIngredients,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = PrimaryGolden
-                        )
-                    ) {
-                        Text(
-                            "Start Cooking",
-                            color = Color(0xFF442B10)
-                        )
-                    }
+                        variant = PastaButtonVariant.PRIMARY
+                    )
                 }
             } else {
-                Button(
+                PastaButton(
+                    text = "Select Recipe",
                     onClick = onSelectRecipe,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimaryGolden
-                    )
-                ) {
-                    Text(
-                        "Select Recipe",
-                        color = Color(0xFF442B10)
-                    )
-                }
+                    variant = PastaButtonVariant.PRIMARY
+                )
             }
         }
     }
@@ -423,48 +363,27 @@ private fun IngredientInventorySection(
     ingredients: Map<String, Int>,
     ingredientDetails: Map<String, Ingredient>
 ) {
-    Card(
+    PastaSectionCard(
+        title = "Ingredient Inventory",
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp)
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
+        if (ingredients.isEmpty()) {
+            Text(
+                text = "No ingredients in inventory",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Inventory,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Ingredient Inventory",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (ingredients.isEmpty()) {
-                Text(
-                    text = "No ingredients in inventory",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(ingredients.entries.toList()) { (ingredientId, count) ->
-                        IngredientChip(
-                            ingredient = ingredientDetails[ingredientId],
-                            ingredientId = ingredientId,
-                            count = count
-                        )
-                    }
+                items(ingredients.entries.toList()) { (ingredientId, count) ->
+                    IngredientChip(
+                        ingredient = ingredientDetails[ingredientId],
+                        ingredientId = ingredientId,
+                        count = count
+                    )
                 }
             }
         }
@@ -517,65 +436,45 @@ private fun LunchBoxSection(
     viewModel: CookingViewModel,
     onUseDish: (Dish) -> Unit
 ) {
-    Card(
+    PastaSectionCard(
+        title = "Lunch Box",
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp)
+        containerColor = MaterialTheme.colorScheme.surface,
+        trailing = {
+            Text(
+                text = "${dishes.size}/10",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
+        if (dishes.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(100.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.LunchDining,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Lunch Box",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = "${dishes.size}/10",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "No dishes stored\nCook something delicious!",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
                 )
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (dishes.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(100.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "No dishes stored\nCook something delicious!",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.height(200.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(dishes) { dish ->
+                    DishCard(
+                        dish = dish,
+                        viewModel = viewModel,
+                        onUse = { onUseDish(dish) }
                     )
-                }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    modifier = Modifier.height(200.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(dishes) { dish ->
-                        DishCard(
-                            dish = dish,
-                            viewModel = viewModel,
-                            onUse = { onUseDish(dish) }
-                        )
-                    }
                 }
             }
         }
@@ -637,9 +536,9 @@ private fun DishCard(
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp)),
                     color = when {
-                        freshness > 0.6f -> Color(0xFF4CAF50)
+                        freshness > 0.6f -> SuccessGreen
                         freshness > 0.3f -> Color(0xFFFFA000)
-                        else -> Color(0xFFF44336)
+                        else -> ErrorRed
                     },
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -658,7 +557,7 @@ private fun CookingResultDialog(
         DishQuality.EDIBLE -> Color(0xFF8B4513)
         DishQuality.GOOD -> Color(0xFF228B22)
         DishQuality.EXCELLENT -> Color(0xFF4169E1)
-        DishQuality.MASTERPIECE -> Color(0xFFFFD700)
+        DishQuality.MASTERPIECE -> GoldStar
     }
 
     AlertDialog(
@@ -691,26 +590,17 @@ private fun CookingResultDialog(
                     Column(
                         modifier = Modifier.padding(16.dp)
                     ) {
-                        ScoreRow("Timing Bonus", result.timingBonus, 40)
-                        ScoreRow("Temperature Bonus", result.temperatureBonus, 40)
-                        ScoreRow("Ingredient Bonus", result.ingredientBonus, 20)
+                        LabelValueRow("Timing Bonus", "${result.timingBonus}/40")
+                        LabelValueRow("Temperature Bonus", "${result.temperatureBonus}/40")
+                        LabelValueRow("Ingredient Bonus", "${result.ingredientBonus}/20")
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Total Score",
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "${result.qualityScore}/100",
-                                fontWeight = FontWeight.Bold,
-                                color = qualityColor
-                            )
-                        }
+                        LabelValueRow(
+                            label = "Total Score",
+                            value = "${result.qualityScore}/100",
+                            valueColor = qualityColor
+                        )
                     }
                 }
 
@@ -733,44 +623,17 @@ private fun CookingResultDialog(
                         text = "New Recipe Unlocked!",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFFD700)
+                        color = GoldStar
                     )
                 }
             }
         },
         confirmButton = {
-            Button(
+            PastaButton(
+                text = "Awesome!",
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = PrimaryGolden
-                )
-            ) {
-                Text(
-                    "Awesome!",
-                    color = Color(0xFF442B10)
-                )
-            }
+                variant = PastaButtonVariant.PRIMARY
+            )
         }
     )
-}
-
-@Composable
-private fun ScoreRow(
-    label: String,
-    score: Int,
-    maxScore: Int
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall
-        )
-        Text(
-            text = "$score/$maxScore",
-            style = MaterialTheme.typography.bodySmall
-        )
-    }
 }

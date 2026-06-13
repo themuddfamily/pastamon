@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pastamon.domain.model.pastamon.PastamonStats
+import com.pastamon.presentation.theme.Dimens
 
 /**
  * A horizontal bar showing a stat value with colored fill.
@@ -43,6 +44,8 @@ import com.pastamon.domain.model.pastamon.PastamonStats
  * @param barHeight Height of the progress bar
  * @param animationDuration Duration of the fill animation in milliseconds
  * @param showPercentage Whether to show percentage instead of raw value
+ * @param iv Optional Individual Value to render as a trailing column
+ * @param ev Optional Effort Value to render as a trailing column
  */
 @Composable
 fun StatBar(
@@ -52,7 +55,9 @@ fun StatBar(
     maxValue: Int = 255,
     barHeight: Dp = 12.dp,
     animationDuration: Int = 800,
-    showPercentage: Boolean = false
+    showPercentage: Boolean = false,
+    iv: Int? = null,
+    ev: Int? = null
 ) {
     var targetProgress by remember { mutableFloatStateOf(0f) }
     val animatedProgress by animateFloatAsState(
@@ -65,8 +70,9 @@ fun StatBar(
         targetProgress = (value.toFloat() / maxValue).coerceIn(0f, 1f)
     }
 
-    val barColor = getStatColor(value, maxValue)
+    val barColor = statBarColor((value.toFloat() / maxValue).coerceIn(0f, 1f))
     val backgroundColor = MaterialTheme.colorScheme.surfaceVariant
+    val barCorner = Dimens.ProgressBarCorner
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -88,14 +94,14 @@ fun StatBar(
             modifier = Modifier
                 .weight(1f)
                 .height(barHeight)
-                .clip(RoundedCornerShape(barHeight / 2))
+                .clip(RoundedCornerShape(barCorner))
                 .background(backgroundColor)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(fraction = animatedProgress)
-                    .clip(RoundedCornerShape(barHeight / 2))
+                    .clip(RoundedCornerShape(barCorner))
                     .background(barColor)
             )
         }
@@ -115,6 +121,32 @@ fun StatBar(
             textAlign = TextAlign.End,
             color = MaterialTheme.colorScheme.onSurface
         )
+
+        // Optional trailing IV column
+        if (iv != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = iv.toString(),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.width(28.dp),
+                textAlign = TextAlign.End,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        // Optional trailing EV column
+        if (ev != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = ev.toString(),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.width(28.dp),
+                textAlign = TextAlign.End,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -245,6 +277,26 @@ private fun MiniStatIndicator(
 }
 
 /**
+ * Returns the threshold color for a stat bar given its fill fraction.
+ * Low fractions are red, medium are yellow, high are green/cyan.
+ *
+ * @param fraction The fill fraction in the range 0f..1f
+ * @return Color for the stat bar
+ */
+fun statBarColor(fraction: Float): Color {
+    val pct = fraction.coerceIn(0f, 1f)
+
+    return when {
+        pct < 0.25f -> Color(0xFFE53935) // Red - Low
+        pct < 0.40f -> Color(0xFFFF9800) // Orange - Below Average
+        pct < 0.55f -> Color(0xFFFFEB3B) // Yellow - Average
+        pct < 0.70f -> Color(0xFF8BC34A) // Light Green - Good
+        pct < 0.85f -> Color(0xFF4CAF50) // Green - Very Good
+        else -> Color(0xFF00BCD4) // Cyan - Excellent
+    }
+}
+
+/**
  * Returns a color based on the stat value.
  * Low values are red, medium values are yellow, high values are green.
  *
@@ -252,18 +304,8 @@ private fun MiniStatIndicator(
  * @param maxValue The maximum possible value
  * @return Color for the stat bar
  */
-private fun getStatColor(value: Int, maxValue: Int): Color {
-    val percentage = value.toFloat() / maxValue
-
-    return when {
-        percentage < 0.25f -> Color(0xFFE53935) // Red - Low
-        percentage < 0.40f -> Color(0xFFFF9800) // Orange - Below Average
-        percentage < 0.55f -> Color(0xFFFFEB3B) // Yellow - Average
-        percentage < 0.70f -> Color(0xFF8BC34A) // Light Green - Good
-        percentage < 0.85f -> Color(0xFF4CAF50) // Green - Very Good
-        else -> Color(0xFF00BCD4) // Cyan - Excellent
-    }
-}
+private fun getStatColor(value: Int, maxValue: Int): Color =
+    statBarColor(value.toFloat() / maxValue)
 
 /**
  * Stat color legend for reference.

@@ -3,7 +3,7 @@ package com.pastamon.core.di
 import com.pastamon.engine.FreshnessManager
 import com.pastamon.engine.battle.BattleEngine
 import com.pastamon.engine.cooking.CookingEngine
-import com.pastamon.engine.encounter.CatchCalculator
+import com.pastamon.domain.usecase.catching.AttemptCatchUseCase
 import com.pastamon.engine.encounter.EncounterCalculator
 import com.pastamon.engine.world.TimeOfDaySystem
 import com.pastamon.engine.world.WorldEngine
@@ -19,8 +19,8 @@ object EngineModule {
 
     @Provides
     @Singleton
-    fun provideBattleEngine(): BattleEngine {
-        return BattleEngine()
+    fun provideBattleEngine(attemptCatchUseCase: AttemptCatchUseCase): BattleEngine {
+        return BattleEngine(attemptCatchUseCase = attemptCatchUseCase)
     }
 
     @Provides
@@ -39,12 +39,6 @@ object EngineModule {
     @Singleton
     fun provideEncounterCalculator(): EncounterCalculator {
         return EncounterCalculator()
-    }
-
-    @Provides
-    @Singleton
-    fun provideCatchCalculator(): CatchCalculator {
-        return CatchCalculator()
     }
 
     @Provides

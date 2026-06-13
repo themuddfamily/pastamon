@@ -1,7 +1,6 @@
 package com.pastamon.presentation.screens.restaurant
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,15 +18,12 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +38,13 @@ import com.pastamon.domain.model.restaurant.MenuItem
 import com.pastamon.domain.model.restaurant.Restaurant
 import com.pastamon.domain.model.restaurant.Staff
 import com.pastamon.domain.model.restaurant.StaffRole
+import com.pastamon.presentation.screens.components.common.EmptyStateMessage
+import com.pastamon.presentation.screens.components.common.ErrorBox
+import com.pastamon.presentation.screens.components.common.LabelValueRow
+import com.pastamon.presentation.screens.components.common.LoadingBox
+import com.pastamon.presentation.screens.components.common.PastaButton
+import com.pastamon.presentation.screens.components.common.PastaButtonVariant
+import com.pastamon.presentation.screens.components.common.PastaSectionCard
 
 @Composable
 fun RestaurantScreen(
@@ -55,27 +58,13 @@ fun RestaurantScreen(
     Scaffold { paddingValues ->
         when (val state = uiState) {
             is RestaurantUiState.Loading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
+                LoadingBox(modifier = Modifier.padding(paddingValues))
             }
             is RestaurantUiState.Error -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = state.message,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
+                ErrorBox(
+                    message = state.message,
+                    modifier = Modifier.padding(paddingValues)
+                )
             }
             is RestaurantUiState.Success -> {
                 RestaurantContent(
@@ -151,9 +140,10 @@ private fun RestaurantContent(
 
         // Upgrade Button
         item {
-            Button(
+            PastaButton(
                 onClick = onNavigateToUpgrades,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                variant = PastaButtonVariant.PRIMARY
             ) {
                 Icon(
                     imageVector = Icons.Default.Build,
@@ -240,9 +230,11 @@ private fun RestaurantHeader(
                             )
                         }
                     }
-                    Button(onClick = onCollectIncome) {
-                        Text("Collect")
-                    }
+                    PastaButton(
+                        text = "Collect",
+                        onClick = onCollectIncome,
+                        variant = PastaButtonVariant.PRIMARY
+                    )
                 }
             }
         }
@@ -251,63 +243,47 @@ private fun RestaurantHeader(
 
 @Composable
 private fun RestaurantStatsCard(restaurant: Restaurant) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    PastaSectionCard(
+        title = "Restaurant Stats",
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        // Level
+        LabelValueRow(label = "Level", value = "${restaurant.level}/10")
+        LinearProgressIndicator(
+            progress = { restaurant.level / 10f },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Reputation
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Star,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.tertiary
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Reputation")
+            }
             Text(
-                text = "Restaurant Stats",
-                style = MaterialTheme.typography.titleMedium,
+                text = "${restaurant.reputation}/1000",
                 fontWeight = FontWeight.Bold
             )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Level
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("Level")
-                Text(
-                    text = "${restaurant.level}/10",
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            LinearProgressIndicator(
-                progress = { restaurant.level / 10f },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Reputation
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Star,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.tertiary
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Reputation")
-                }
-                Text(
-                    text = "${restaurant.reputation}/1000",
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            LinearProgressIndicator(
-                progress = { restaurant.reputation / 1000f },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
-            )
         }
+        LinearProgressIndicator(
+            progress = { restaurant.reputation / 1000f },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+        )
     }
 }
 
@@ -351,9 +327,11 @@ private fun MascotCard(
                 )
             }
             if (mascotId == null) {
-                OutlinedButton(onClick = { /* Assign mascot */ }) {
-                    Text("Assign")
-                }
+                PastaButton(
+                    text = "Assign",
+                    onClick = { /* Assign mascot */ },
+                    variant = PastaButtonVariant.OUTLINED
+                )
             }
         }
     }
@@ -364,37 +342,27 @@ private fun StaffSection(
     staff: List<Staff>,
     onHireStaff: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Staff (${staff.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                OutlinedButton(onClick = onHireStaff) {
-                    Text("Hire")
-                }
-            }
-
-            if (staff.isEmpty()) {
-                Text(
-                    text = "No staff hired yet",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
-            } else {
-                Spacer(modifier = Modifier.height(8.dp))
-                staff.forEach { staffMember ->
-                    StaffItem(staff = staffMember)
-                    if (staffMember != staff.last()) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    }
+    PastaSectionCard(
+        title = "Staff (${staff.size})",
+        modifier = Modifier.fillMaxWidth(),
+        trailing = {
+            PastaButton(
+                text = "Hire",
+                onClick = onHireStaff,
+                variant = PastaButtonVariant.OUTLINED
+            )
+        }
+    ) {
+        if (staff.isEmpty()) {
+            EmptyStateMessage(
+                title = "No staff hired yet",
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            staff.forEach { staffMember ->
+                StaffItem(staff = staffMember)
+                if (staffMember != staff.last()) {
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                 }
             }
         }
@@ -433,46 +401,36 @@ private fun MenuSection(
     maxDishes: Int,
     onEditMenu: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Menu (${dishes.size}/$maxDishes)",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                OutlinedButton(onClick = onEditMenu) {
-                    Text("Edit")
+    PastaSectionCard(
+        title = "Menu (${dishes.size}/$maxDishes)",
+        modifier = Modifier.fillMaxWidth(),
+        trailing = {
+            PastaButton(
+                text = "Edit",
+                onClick = onEditMenu,
+                variant = PastaButtonVariant.OUTLINED
+            )
+        }
+    ) {
+        if (dishes.isEmpty()) {
+            EmptyStateMessage(
+                title = "No dishes on menu",
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            dishes.take(5).forEach { dish ->
+                MenuItemRow(menuItem = dish)
+                if (dish != dishes.take(5).last()) {
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 }
             }
-
-            if (dishes.isEmpty()) {
+            if (dishes.size > 5) {
                 Text(
-                    text = "No dishes on menu",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "...and ${dishes.size - 5} more",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.padding(vertical = 8.dp)
+                    modifier = Modifier.padding(top = 8.dp)
                 )
-            } else {
-                Spacer(modifier = Modifier.height(8.dp))
-                dishes.take(5).forEach { dish ->
-                    MenuItemRow(menuItem = dish)
-                    if (dish != dishes.take(5).last()) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                    }
-                }
-                if (dishes.size > 5) {
-                    Text(
-                        text = "...and ${dishes.size - 5} more",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                }
             }
         }
     }

@@ -11,11 +11,11 @@ object RandomUtils {
 
     fun rollMultiHit(min: Int, max: Int): Int = Random.nextInt(min, max + 1)
 
-    fun rollIV(): Int = Random.nextInt(0, 32) // 0-31
+    fun rollIV(min: Int = 0): Int = Random.nextInt(min, 32) // min-31
 
     fun rollNature(): Int = Random.nextInt(0, 25) // 25 natures
 
-    fun rollShiny(): Boolean = rollChance(1f / 4096f)
+    fun rollShiny(): Boolean = rollChance(Constants.SHINY_CHANCE)
 
     fun <T> weightedRandom(items: List<Pair<T, Int>>): T {
         val totalWeight = items.sumOf { it.second }

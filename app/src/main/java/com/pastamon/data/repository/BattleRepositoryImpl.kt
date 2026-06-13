@@ -1,10 +1,11 @@
 package com.pastamon.data.repository
 
 import android.util.Log
+import com.pastamon.core.util.RandomUtils
 import com.pastamon.data.datasource.LearnsetDataSource
+import com.pastamon.data.datasource.LocationDataSource
 import com.pastamon.data.datasource.TrainerDataSource
 import com.pastamon.data.local.database.dao.BattleRecordDao
-import com.pastamon.data.local.database.dao.PlayerDao
 import com.pastamon.data.local.database.entities.BattleRecordEntity
 import com.pastamon.domain.model.battle.BattleResult
 import com.pastamon.domain.model.pastamon.PastamonInstance
@@ -13,6 +14,7 @@ import com.pastamon.domain.model.pastamon.PastamonStats
 import com.pastamon.domain.model.world.TrainerPastamon
 import com.pastamon.domain.model.world.WildEncounter
 import com.pastamon.domain.repository.BattleRepository
+import com.pastamon.domain.repository.PlayerRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.random.Random
@@ -23,10 +25,10 @@ import kotlin.random.Random
  */
 @Singleton
 class BattleRepositoryImpl @Inject constructor(
-    // TODO: Inject EncounterDataSource when available
+    private val locationDataSource: LocationDataSource,
     private val trainerDataSource: TrainerDataSource,
     private val battleRecordDao: BattleRecordDao,
-    private val playerDao: PlayerDao
+    private val playerRepository: PlayerRepository
 ) : BattleRepository {
 
     companion object {
@@ -36,32 +38,40 @@ class BattleRepositoryImpl @Inject constructor(
         private const val RESULT_FLED = "FLED"
         private const val RESULT_CAUGHT = "CAUGHT"
         private const val RESULT_INTERRUPTED = "INTERRUPTED"
+
+        // Scales EncounterEntry.encounterRate (0.0-1.0 Float) into the integer
+        // WildEncounter.weight used by the weighted-random selection.
+        private const val ENCOUNTER_RATE_WEIGHT_SCALE = 1000
+
+        // Location used when the requested location has no encounter table.
+        private const val DEFAULT_ENCOUNTER_LOCATION_ID = "wheat_fields_route1"
+
+        // Trainer Pastamon roll IVs with a higher floor than wild Pastamon,
+        // giving each stat a value in 15..31 (inclusive).
+        private const val TRAINER_IV_FLOOR = 15
     }
 
-    // Temporary data: location encounter tables
-    private val encounterTables: Map<String, List<WildEncounter>> = mapOf(
-        "tagliatelle_town" to listOf(
-            WildEncounter(speciesId = 1, levelMin = 2, levelMax = 5, weight = 40),
-            WildEncounter(speciesId = 2, levelMin = 2, levelMax = 5, weight = 30),
-            WildEncounter(speciesId = 4, levelMin = 3, levelMax = 6, weight = 20),
-            WildEncounter(speciesId = 7, levelMin = 3, levelMax = 5, weight = 10)
-        ),
-        "flour_forest" to listOf(
-            WildEncounter(speciesId = 1, levelMin = 4, levelMax = 8, weight = 25),
-            WildEncounter(speciesId = 3, levelMin = 5, levelMax = 9, weight = 20),
-            WildEncounter(speciesId = 5, levelMin = 6, levelMax = 10, weight = 20),
-            WildEncounter(speciesId = 8, levelMin = 5, levelMax = 9, weight = 15),
-            WildEncounter(speciesId = 10, levelMin = 7, levelMax = 11, weight = 10),
-            WildEncounter(speciesId = 12, levelMin = 8, levelMax = 12, weight = 10)
-        ),
-        "pomodoro_plains" to listOf(
-            WildEncounter(speciesId = 6, levelMin = 10, levelMax = 15, weight = 30),
-            WildEncounter(speciesId = 9, levelMin = 10, levelMax = 15, weight = 25),
-            WildEncounter(speciesId = 11, levelMin = 12, levelMax = 17, weight = 20),
-            WildEncounter(speciesId = 14, levelMin = 14, levelMax = 18, weight = 15),
-            WildEncounter(speciesId = 16, levelMin = 15, levelMax = 20, weight = 10)
-        )
-    )
+    /**
+     * Loads the wild-encounter table for a location from the canonical
+     * LocationDataSource, adapting each [com.pastamon.domain.model.world.EncounterEntry]
+     * into the [WildEncounter] shape this repository works with.
+     *
+     * EncounterEntry exposes an `encounterRate` as a Float (0.0-1.0); WildEncounter
+     * uses an integer `weight`. Rates are scaled by [ENCOUNTER_RATE_WEIGHT_SCALE]
+     * to preserve their relative proportions for the weighted-random selection,
+     * with a floor of 1 so a non-zero rate always remains selectable.
+     */
+    private fun encountersFor(locationId: String): List<WildEncounter> {
+        val entries = locationDataSource.getById(locationId)?.encounterTable.orEmpty()
+        return entries.map { entry ->
+            WildEncounter(
+                speciesId = entry.pastamonId.toInt(),
+                levelMin = entry.minLevel,
+                levelMax = entry.maxLevel,
+                weight = (entry.encounterRate * ENCOUNTER_RATE_WEIGHT_SCALE).toInt().coerceAtLeast(1)
+            )
+        }
+    }
 
     override suspend fun saveBattleResult(result: BattleResult) {
         val timestamp = System.currentTimeMillis()
@@ -135,29 +145,25 @@ class BattleRepositoryImpl @Inject constructor(
 
     /**
      * Adjusts the player's money by the given amount, never dropping below zero.
+     * Delegates the "add amount, floor at zero" logic to [PlayerRepository.updateMoney]
+     * so the rule lives in a single place; the zero-amount guard avoids a redundant
+     * read/write when there is nothing to adjust.
      */
     private suspend fun adjustPlayerMoney(amount: Int) {
         if (amount == 0) return
-        val player = playerDao.getPlayer() ?: return
-        val newMoney = (player.money + amount).coerceAtLeast(0)
-        playerDao.updateMoney(player.id, newMoney)
+        playerRepository.updateMoney(amount)
     }
 
     override suspend fun getWildEncounter(locationId: String): PastamonInstance {
-        val encounters = encounterTables[locationId] ?: encounterTables["tagliatelle_town"]!!
+        // Fall back to the starting route if the location has no encounter table
+        // so callers always receive a valid wild Pastamon.
+        val encounters = encountersFor(locationId)
+            .ifEmpty { encountersFor(DEFAULT_ENCOUNTER_LOCATION_ID) }
 
         // Weighted random selection
-        val totalWeight = encounters.sumOf { it.weight }
-        var randomValue = Random.nextInt(totalWeight)
-
-        var selectedEncounter = encounters.first()
-        for (encounter in encounters) {
-            randomValue -= encounter.weight
-            if (randomValue < 0) {
-                selectedEncounter = encounter
-                break
-            }
-        }
+        val selectedEncounter = RandomUtils.weightedRandom(
+            encounters.map { it to it.weight }
+        )
 
         // Generate level within range
         val level = Random.nextInt(selectedEncounter.levelMin, selectedEncounter.levelMax + 1)
@@ -191,14 +197,14 @@ class BattleRepositoryImpl @Inject constructor(
         trainerPastamon: TrainerPastamon,
         trainerName: String
     ): PastamonInstance {
-        // Trainer Pastamon have better IVs than wild Pastamon
+        // Trainer Pastamon have better IVs than wild Pastamon (floor of 15, max 31)
         val ivs = PastamonStats(
-            hp = Random.nextInt(15, 32),
-            attack = Random.nextInt(15, 32),
-            defense = Random.nextInt(15, 32),
-            speed = Random.nextInt(15, 32),
-            specialAttack = Random.nextInt(15, 32),
-            specialDefense = Random.nextInt(15, 32)
+            hp = RandomUtils.rollIV(TRAINER_IV_FLOOR),
+            attack = RandomUtils.rollIV(TRAINER_IV_FLOOR),
+            defense = RandomUtils.rollIV(TRAINER_IV_FLOOR),
+            speed = RandomUtils.rollIV(TRAINER_IV_FLOOR),
+            specialAttack = RandomUtils.rollIV(TRAINER_IV_FLOOR),
+            specialDefense = RandomUtils.rollIV(TRAINER_IV_FLOOR)
         )
 
         return PastamonInstance(

@@ -24,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -38,7 +37,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -58,6 +56,14 @@ import com.pastamon.domain.model.fusion.CatalystType
 import com.pastamon.domain.model.fusion.FusionPair
 import com.pastamon.domain.model.fusion.FusionStatus
 import com.pastamon.domain.model.pastamon.PastamonInstance
+import com.pastamon.presentation.screens.components.common.LabelValueRow
+import com.pastamon.presentation.screens.components.common.PastaButton
+import com.pastamon.presentation.screens.components.common.PastaButtonVariant
+import com.pastamon.presentation.screens.components.common.PastaErrorDialog
+import com.pastamon.presentation.screens.components.common.PastaSectionCard
+import com.pastamon.presentation.theme.ErrorRed
+import com.pastamon.presentation.theme.PastaButtonTextBrown
+import com.pastamon.presentation.theme.SuccessGreen
 
 /**
  * Main Fusion Screen composable.
@@ -200,15 +206,9 @@ fun FusionScreen(
 
         // Error Dialog
         if (uiState.errorMessage != null) {
-            AlertDialog(
-                onDismissRequest = { viewModel.clearError() },
-                title = { Text("Error") },
-                text = { Text(uiState.errorMessage!!) },
-                confirmButton = {
-                    TextButton(onClick = { viewModel.clearError() }) {
-                        Text("OK")
-                    }
-                }
+            PastaErrorDialog(
+                message = uiState.errorMessage!!,
+                onDismiss = { viewModel.clearError() }
             )
         }
 
@@ -369,89 +369,66 @@ private fun FusionSlot(
  */
 @Composable
 private fun CompatibilitySection(uiState: FusionUiState) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp)
+    PastaSectionCard(
+        title = "Compatibility",
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Text(
-                text = "Compatibility",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
+        if (uiState.compatibility != null) {
+            val compatibility = uiState.compatibility!!
+
+            // Success chance
+            LabelValueRow(
+                label = "Success Chance:",
+                value = "${compatibility.successPercentage}%",
+                valueColor = when {
+                    compatibility.isHighChance -> SuccessGreen
+                    compatibility.isLowChance -> ErrorRed
+                    else -> MaterialTheme.colorScheme.onSurface
+                }
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Fusion time
+            LabelValueRow(
+                label = "Fusion Time:",
+                value = compatibility.timeDisplayString
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Required catalyst
+            LabelValueRow(
+                label = "Required Catalyst:",
+                value = compatibility.requiredCatalyst
+            )
+
             Spacer(modifier = Modifier.height(8.dp))
 
-            if (uiState.compatibility != null) {
-                val compatibility = uiState.compatibility!!
-
-                // Success chance
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Success Chance:")
-                    Text(
-                        text = "${compatibility.successPercentage}%",
-                        fontWeight = FontWeight.Bold,
-                        color = when {
-                            compatibility.isHighChance -> Color(0xFF4CAF50)
-                            compatibility.isLowChance -> Color(0xFFF44336)
-                            else -> MaterialTheme.colorScheme.onSurface
-                        }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // Fusion time
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Fusion Time:")
-                    Text(text = compatibility.timeDisplayString)
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // Required catalyst
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Required Catalyst:")
-                    Text(text = compatibility.requiredCatalyst)
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Compatibility reason
-                if (uiState.compatibilityReason.isNotEmpty()) {
-                    Text(
-                        text = uiState.compatibilityReason,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                // Possible results count
-                if (compatibility.possibleResults.isNotEmpty() && compatibility.possibleResults[0] != 0) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "${compatibility.possibleResults.size} possible result(s)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            } else {
+            // Compatibility reason
+            if (uiState.compatibilityReason.isNotEmpty()) {
                 Text(
-                    text = "Select two Pastamon to check compatibility",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = uiState.compatibilityReason,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+
+            // Possible results count
+            if (compatibility.possibleResults.isNotEmpty() && compatibility.possibleResults[0] != 0) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "${compatibility.possibleResults.size} possible result(s)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        } else {
+            Text(
+                text = "Select two Pastamon to check compatibility",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -468,78 +445,67 @@ private fun CatalystSelectionSection(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp)
+    PastaSectionCard(
+        title = "Catalyst",
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Text(
-                text = "Catalyst",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Box {
-                OutlinedButton(
-                    onClick = { expanded = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = selectedCatalyst?.let { "$it (${availableCatalysts[it] ?: 0})" }
-                            ?: "Select Catalyst"
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false }
-                ) {
-                    CatalystType.allCatalysts.forEach { catalyst ->
-                        val count = availableCatalysts[catalyst] ?: 0
-                        val isRequired = catalyst == requiredCatalyst
-                        DropdownMenuItem(
-                            text = {
-                                Row {
-                                    Text("$catalyst ($count)")
-                                    if (isRequired) {
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = "Required",
-                                            color = MaterialTheme.colorScheme.primary,
-                                            style = MaterialTheme.typography.labelSmall
-                                        )
-                                    }
-                                }
-                            },
-                            onClick = {
-                                onSelectCatalyst(catalyst)
-                                expanded = false
-                            },
-                            enabled = count > 0
-                        )
-                    }
-                }
+        Box {
+            OutlinedButton(
+                onClick = { expanded = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = selectedCatalyst?.let { "$it (${availableCatalysts[it] ?: 0})" }
+                        ?: "Select Catalyst"
+                )
             }
 
-            if (requiredCatalyst != null && selectedCatalyst != requiredCatalyst) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Warning,
-                        contentDescription = "Warning",
-                        tint = Color(0xFFFFA000),
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "This fusion requires $requiredCatalyst",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFFFA000)
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                CatalystType.allCatalysts.forEach { catalyst ->
+                    val count = availableCatalysts[catalyst] ?: 0
+                    val isRequired = catalyst == requiredCatalyst
+                    DropdownMenuItem(
+                        text = {
+                            Row {
+                                Text("$catalyst ($count)")
+                                if (isRequired) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Required",
+                                        color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            }
+                        },
+                        onClick = {
+                            onSelectCatalyst(catalyst)
+                            expanded = false
+                        },
+                        enabled = count > 0
                     )
                 }
+            }
+        }
+
+        if (requiredCatalyst != null && selectedCatalyst != requiredCatalyst) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = "Warning",
+                    tint = Color(0xFFFFA000),
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "This fusion requires $requiredCatalyst",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFFFA000)
+                )
             }
         }
     }
@@ -554,20 +520,18 @@ private fun StartFusionButton(
     isLoading: Boolean,
     onClick: () -> Unit
 ) {
-    Button(
+    PastaButton(
         onClick = onClick,
         enabled = enabled && !isLoading,
+        variant = PastaButtonVariant.PRIMARY,
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary
-        )
+            .height(56.dp)
     ) {
         if (isLoading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(24.dp),
-                color = MaterialTheme.colorScheme.onPrimary
+                color = PastaButtonTextBrown
             )
         } else {
             Text(

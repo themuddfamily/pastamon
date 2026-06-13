@@ -66,6 +66,12 @@ val InverseOnSurfaceDark = Color(0xFF322D27)
 val InversePrimaryLight = Color(0xFFE8C99B)
 val InversePrimaryDark = Color(0xFF7A5C38)
 
+// Semantic colors
+val SuccessGreen = Color(0xFF4CAF50)
+val ErrorRed = Color(0xFFF44336)
+val GoldStar = Color(0xFFFFD700)
+val PastaButtonTextBrown = Color(0xFF442B10)
+
 // Type colors for PastamonType
 val TypeWheat = Color(0xFFD4A574)
 val TypeCheese = Color(0xFFFFD54F)

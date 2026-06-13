@@ -164,6 +164,52 @@ object TypeChart {
 
         // Electric on Water: 4x (conducts) - for Rice/Water types
         put(ELECTRIC to WATER, 4.0f)
+
+        // ==========================================
+        // PRESERVED MATCHUPS (from former CheckTypeEffectivenessUseCase)
+        // ==========================================
+        // These were carried over when that duplicate table was deleted.
+
+        // Immunities (0x). Set unconditionally even if a non-zero entry exists.
+        // ELECTRIC -> POTATO: grounded, no charge passes through.
+        put(ELECTRIC to POTATO, 0.0f)
+        // PSYCHIC -> DARK: overrides the prior 0.5x entry; Dark is immune to Psychic.
+        put(PSYCHIC to DARK, 0.0f)
+
+        // RICE offensive row
+        put(RICE to WATER, 2.0f)
+        put(RICE to MEAT, 2.0f)
+        put(RICE to BUG, 0.5f)
+        put(RICE to FIRE, 0.5f)
+
+        // PASTRY offensive row
+        put(PASTRY to CREAM, 2.0f)
+        put(PASTRY to EGG, 2.0f)
+        put(PASTRY to WATER, 0.5f)
+        put(PASTRY to FIRE, 0.5f)
+
+        // WATER offensive row
+        // Note: WATER -> FIRE here is the WATER attacker; the ELECTRIC -> WATER 4x
+        // special interaction above has a different attacker and is unaffected.
+        put(WATER to FIRE, 2.0f)
+        put(WATER to POTATO, 2.0f)
+        put(WATER to HERB, 0.5f)
+        put(WATER to WATER, 0.5f)
+        put(WATER to RICE, 0.5f)
+
+        // BUG offensive row
+        put(BUG to WHEAT, 2.0f)
+        put(BUG to HERB, 2.0f)
+        put(BUG to PSYCHIC, 2.0f)
+        put(BUG to FIRE, 0.5f)
+        put(BUG to AIR, 0.5f)
+        put(BUG to STEEL, 0.5f)
+
+        // WHEAT offensive row
+        put(WHEAT to ICE, 2.0f)
+        put(WHEAT to WATER, 0.5f)
+        put(WHEAT to FIRE, 0.5f)
+        put(WHEAT to BUG, 0.5f)
     }
 
     /**

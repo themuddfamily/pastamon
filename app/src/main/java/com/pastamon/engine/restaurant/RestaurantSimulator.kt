@@ -1,96 +1,19 @@
 package com.pastamon.engine.restaurant
 
 import com.pastamon.domain.model.restaurant.CustomerEvent
-import com.pastamon.domain.model.restaurant.FacilityType
 import com.pastamon.domain.model.restaurant.Restaurant
-import com.pastamon.domain.model.restaurant.StaffRole
+import com.pastamon.domain.usecase.restaurant.CalculateDailyIncomeUseCase
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.random.Random
 
 @Singleton
 class RestaurantSimulator @Inject constructor(
-    private val customerGenerator: CustomerGenerator
+    private val customerGenerator: CustomerGenerator,
+    private val calculateDailyIncome: CalculateDailyIncomeUseCase
 ) {
     companion object {
-        private const val BASE_INCOME_PER_DISH = 10
-        private const val REPUTATION_MULTIPLIER_MAX = 2.0
-        private const val MASCOT_POPULARITY_BONUS = 0.15
-        private const val LOCATION_TRAFFIC_MULTIPLIER = 1.5
         private const val SABOTAGE_INCOME_PENALTY = 0.5
         private const val MASCOT_EXP_PER_CUSTOMER = 5
-    }
-
-    fun calculateDailyIncome(restaurant: Restaurant): Int {
-        val menuIncome = calculateMenuIncome(restaurant)
-        val staffBonus = calculateStaffBonus(restaurant)
-        val reputationMultiplier = calculateReputationMultiplier(restaurant.reputation)
-        val mascotBonus = if (restaurant.mascot != null) MASCOT_POPULARITY_BONUS else 0.0
-        val locationMultiplier = getLocationTrafficMultiplier(restaurant.location)
-
-        val baseIncome = menuIncome * (1 + staffBonus)
-        val totalIncome = baseIncome * reputationMultiplier * (1 + mascotBonus) * locationMultiplier
-
-        return totalIncome.toInt()
-    }
-
-    private fun calculateMenuIncome(restaurant: Restaurant): Int {
-        val availableDishes = restaurant.menu.dishes.filter { it.isAvailable }
-
-        if (availableDishes.isEmpty()) {
-            // No dishes available (all disabled or sold out) - earn nothing.
-            // Surface this explicitly instead of hiding it behind a coerceAtLeast(1) divide.
-            println("RestaurantSimulator: no available dishes for '${restaurant.name}' - income is 0")
-            return 0
-        }
-
-        val customerCount = estimateCustomerCount(restaurant)
-
-        return availableDishes.sumOf { dish ->
-            val ordersForDish = customerCount / availableDishes.size
-            dish.price * ordersForDish
-        }
-    }
-
-    private fun estimateCustomerCount(restaurant: Restaurant): Int {
-        val diningRoom = restaurant.facilities.find { it.type == FacilityType.DINING_ROOM }
-        val baseCapacity = diningRoom?.capacity ?: 20
-        val reputationFactor = restaurant.reputation / 1000.0
-
-        return (baseCapacity * (0.5 + reputationFactor * 0.5)).toInt()
-    }
-
-    private fun calculateStaffBonus(restaurant: Restaurant): Double {
-        val chefSkillAvg = restaurant.staff
-            .filter { it.role == StaffRole.CHEF }
-            .map { it.skill }
-            .average()
-            .takeIf { !it.isNaN() } ?: 0.0
-
-        val waiterSkillAvg = restaurant.staff
-            .filter { it.role == StaffRole.WAITER }
-            .map { it.skill }
-            .average()
-            .takeIf { !it.isNaN() } ?: 0.0
-
-        val managerBonus = restaurant.staff
-            .filter { it.role == StaffRole.MANAGER }
-            .maxOfOrNull { it.skill }?.let { it / 100.0 * 0.2 } ?: 0.0
-
-        return (chefSkillAvg / 100.0 * 0.3) + (waiterSkillAvg / 100.0 * 0.2) + managerBonus
-    }
-
-    private fun calculateReputationMultiplier(reputation: Int): Double {
-        return 1.0 + (reputation / 1000.0) * (REPUTATION_MULTIPLIER_MAX - 1.0)
-    }
-
-    private fun getLocationTrafficMultiplier(location: String): Double {
-        return when (location.lowercase()) {
-            "downtown", "city center" -> LOCATION_TRAFFIC_MULTIPLIER
-            "suburban", "residential" -> 1.0
-            "rural", "countryside" -> 0.7
-            else -> 1.0
-        }
     }
 
     fun generateCustomerEvents(restaurant: Restaurant): List<CustomerEvent> {

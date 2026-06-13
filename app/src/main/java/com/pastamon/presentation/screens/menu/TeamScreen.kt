@@ -18,24 +18,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -55,6 +48,10 @@ import com.pastamon.domain.model.pastamon.FreshnessLevel
 import com.pastamon.domain.model.pastamon.PastamonInstance
 import com.pastamon.domain.model.pastamon.StatusCondition
 import com.pastamon.presentation.navigation.Screen
+import com.pastamon.presentation.screens.components.common.CircularIconBadge
+import com.pastamon.presentation.screens.components.common.EmptyStateMessage
+import com.pastamon.presentation.screens.components.common.PastaScaffold
+import com.pastamon.presentation.screens.components.common.freshnessColor
 import com.pastamon.presentation.theme.BackgroundCream
 import com.pastamon.presentation.theme.PrimaryGolden
 import com.pastamon.presentation.theme.SecondaryTomato
@@ -72,7 +69,6 @@ import org.burnoutcrew.reorderable.reorderable
  * @param navController Navigation controller for screen transitions
  * @param viewModel The TeamViewModel instance
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TeamScreen(
     navController: NavController,
@@ -89,28 +85,10 @@ fun TeamScreen(
         }
     )
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Pastamon",
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(
-                            imageVector = Icons.Filled.ArrowBack,
-                            contentDescription = "Go back"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = SurfaceTan
-                )
-            )
-        }
+    PastaScaffold(
+        title = "Pastamon",
+        onBack = { navController.popBackStack() },
+        containerColor = SurfaceTan
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -119,7 +97,11 @@ fun TeamScreen(
                 .background(BackgroundCream)
         ) {
             if (uiState.partyMembers.isEmpty()) {
-                EmptyPartyMessage()
+                EmptyStateMessage(
+                    modifier = Modifier.fillMaxSize(),
+                    title = "No Pastamon in Party",
+                    subtitle = "Catch some Pastamon to build your team!"
+                )
             } else {
                 LazyColumn(
                     state = reorderableState.listState,
@@ -219,22 +201,16 @@ private fun PartySlotCard(
             Spacer(modifier = Modifier.width(12.dp))
 
             // Pastamon Icon Placeholder
-            Surface(
-                modifier = Modifier.size(64.dp),
-                shape = CircleShape,
-                color = if (pastamon.isShiny) PrimaryGolden.copy(alpha = 0.3f) else MaterialTheme.colorScheme.surfaceVariant
+            CircularIconBadge(
+                size = 64.dp,
+                backgroundColor = if (pastamon.isShiny) PrimaryGolden.copy(alpha = 0.3f) else MaterialTheme.colorScheme.surfaceVariant
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Text(
-                        text = "?",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = "?",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -304,13 +280,13 @@ private fun PartySlotCard(
                         imageVector = Icons.Default.Favorite,
                         contentDescription = "Freshness",
                         modifier = Modifier.size(12.dp),
-                        tint = getFreshnessColor(freshnessLevel)
+                        tint = freshnessColor(freshnessLevel)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = freshnessLevel.name.replace("_", " "),
                         style = MaterialTheme.typography.labelSmall,
-                        color = getFreshnessColor(freshnessLevel)
+                        color = freshnessColor(freshnessLevel)
                     )
 
                     // Status Condition
@@ -323,21 +299,15 @@ private fun PartySlotCard(
 
             // Held Item Indicator
             if (pastamon.heldItem != null) {
-                Surface(
-                    modifier = Modifier.size(24.dp),
-                    shape = CircleShape,
-                    color = PrimaryGolden.copy(alpha = 0.2f)
+                CircularIconBadge(
+                    size = 24.dp,
+                    backgroundColor = PrimaryGolden.copy(alpha = 0.2f)
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        Text(
-                            text = "♦",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PrimaryGolden
-                        )
-                    }
+                    Text(
+                        text = "♦",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = PrimaryGolden
+                    )
                 }
             }
         }
@@ -405,33 +375,6 @@ private fun StatusBadge(status: StatusCondition) {
 }
 
 /**
- * Message shown when the party is empty.
- */
-@Composable
-private fun EmptyPartyMessage() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = "No Pastamon in Party",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Catch some Pastamon to build your team!",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-            )
-        }
-    }
-}
-
-/**
  * Returns the appropriate color for the HP bar based on percentage.
  */
 private fun getHpBarColor(percentage: Float): Color {
@@ -439,18 +382,5 @@ private fun getHpBarColor(percentage: Float): Color {
         percentage > 0.5f -> TertiaryBasil
         percentage > 0.25f -> PrimaryGolden
         else -> SecondaryTomato
-    }
-}
-
-/**
- * Returns the appropriate color for the freshness level.
- */
-private fun getFreshnessColor(level: FreshnessLevel): Color {
-    return when (level) {
-        FreshnessLevel.AL_DENTE -> TertiaryBasil
-        FreshnessLevel.FRESH -> Color(0xFF8BC34A)
-        FreshnessLevel.SLIGHTLY_STALE -> PrimaryGolden
-        FreshnessLevel.STALE -> Color(0xFFFF9800)
-        FreshnessLevel.EXPIRED -> SecondaryTomato
     }
 }

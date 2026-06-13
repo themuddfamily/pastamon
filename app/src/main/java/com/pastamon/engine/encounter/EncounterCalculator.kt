@@ -124,14 +124,16 @@ class EncounterCalculator @Inject constructor() {
         // Generate moves (last 4 moves learned by this level)
         val moves = generateMovesetForLevel(speciesId, level)
 
-        // Create instance
-        return PastamonInstance(
+        // Create instance with a placeholder HP, then set currentHp to the
+        // effective max HP using the canonical stat formula owned by
+        // PastamonInstance.calculateEffectiveStats (same path used everywhere else).
+        val instance = PastamonInstance(
             id = 0, // Will be assigned on catch
             speciesId = speciesId,
             nickname = null,
             level = level,
-            experience = calculateExpForLevel(level),
-            currentHp = calculateMaxHp(species.baseStats.hp, ivs.hp, 0, level),
+            experience = PastamonInstance.experienceForLevel(level),
+            currentHp = 1, // Placeholder, replaced below with effective max HP
             freshness = Random.nextFloat() * 30 + 50, // 50-80% freshness for wild
             nature = nature,
             ivs = ivs,
@@ -142,6 +144,9 @@ class EncounterCalculator @Inject constructor() {
             caughtLocation = "", // Set on catch
             caughtTime = 0, // Set on catch
             originalTrainer = "" // Set on catch
+        )
+        return instance.copy(
+            currentHp = instance.calculateEffectiveStats(species.baseStats).hp
         )
     }
 
@@ -172,14 +177,5 @@ class EncounterCalculator @Inject constructor() {
 
         // Return appropriate held item for species
         return null
-    }
-
-    private fun calculateExpForLevel(level: Int): Int {
-        // Medium-fast experience group formula
-        return level * level * level
-    }
-
-    private fun calculateMaxHp(baseHp: Int, iv: Int, ev: Int, level: Int): Int {
-        return ((2 * baseHp + iv + ev / 4) * level / 100) + level + 10
     }
 }

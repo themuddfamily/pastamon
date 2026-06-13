@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -260,4 +262,42 @@ fun PastaConfirmDialog(
             color = MaterialTheme.colorScheme.onSurface
         )
     }
+}
+
+/**
+ * An error dialog with a single confirm button.
+ *
+ * @param message Dialog message content describing the error
+ * @param onDismiss Callback when the dialog is dismissed or OK is pressed
+ * @param title Dialog title
+ */
+@Composable
+fun PastaErrorDialog(
+    message: String,
+    onDismiss: () -> Unit,
+    title: String = "Error"
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = PrimaryGoldenDark
+            )
+        },
+        text = {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = "OK")
+            }
+        }
+    )
 }

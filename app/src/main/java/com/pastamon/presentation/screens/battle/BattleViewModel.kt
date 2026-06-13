@@ -15,10 +15,12 @@ import com.pastamon.domain.model.battle.SauceCoat
 import com.pastamon.domain.model.battle.StatusEffect
 import com.pastamon.domain.model.pastamon.PastamonInstance
 import com.pastamon.domain.model.pastamon.PastamonType
+import com.pastamon.domain.model.pastamon.StatusCondition
 import com.pastamon.domain.repository.BattleRepository
 import com.pastamon.domain.repository.PastamonRepository
+import com.pastamon.domain.usecase.catching.AttemptCatchUseCase
+import com.pastamon.domain.usecase.catching.BowlType
 import com.pastamon.engine.battle.BattleEngine
-import com.pastamon.engine.encounter.CatchCalculator
 import com.pastamon.engine.encounter.EncounterCalculator
 import com.pastamon.presentation.navigation.Screen
 import com.pastamon.presentation.screens.battle.BattlePhase
@@ -36,7 +38,7 @@ class BattleViewModel @Inject constructor(
     private val battleRepository: BattleRepository,
     private val pastamonRepository: PastamonRepository,
     private val encounterCalculator: EncounterCalculator,
-    private val catchCalculator: CatchCalculator,
+    private val attemptCatchUseCase: AttemptCatchUseCase,
     private val inventoryDao: InventoryDao
 ) : ViewModel() {
 
@@ -202,10 +204,24 @@ class BattleViewModel @Inject constructor(
             _uiState.update { it.copy(currentPhase = BattlePhase.ANIMATING) }
             isProcessingTurn = true
             try {
+                // Sync the wild Pastamon's in-battle status onto the instance so
+                // the catch use case applies the correct status bonus. The engine
+                // tracks status as StatusEffect; map it to the domain StatusCondition.
                 val enemyPastamon = state.opponentSide.activePastamon
-                val statusEffect = enemyPastamon?.statusState?.effect
+                val battleStatus = enemyPastamon?.statusState?.effect?.toStatusCondition()
+                val enemyCurrentHp = enemyPastamon?.currentHp ?: target.currentHp
+                val catchTarget = target.copy(
+                    currentHp = enemyCurrentHp,
+                    statusCondition = battleStatus
+                )
 
-                val result = catchCalculator.attemptCatch(target, targetSpecies, bowlId, statusEffect)
+                val result = attemptCatchUseCase(
+                    target = catchTarget,
+                    targetSpecies = targetSpecies,
+                    bowlType = BowlType.fromItemId(bowlId),
+                    currentHp = enemyCurrentHp,
+                    turnCount = state.turnNumber
+                )
 
                 // Animate shakes
                 showMessage("You threw a ${ItemDataSource.getById(bowlId)?.name}!")
@@ -576,6 +592,21 @@ class BattleViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    /**
+     * Maps the battle [StatusEffect] enum onto the domain [StatusCondition] used
+     * by the catch use case. CONFUSED is volatile with no catch-rate analogue,
+     * so it contributes no bonus (null).
+     */
+    private fun StatusEffect.toStatusCondition(): StatusCondition? = when (this) {
+        StatusEffect.FROZEN -> StatusCondition.FROZEN
+        StatusEffect.BURNED -> StatusCondition.BURNED
+        StatusEffect.PARALYZED -> StatusCondition.PARALYZED
+        StatusEffect.POISONED -> StatusCondition.POISONED
+        StatusEffect.BADLY_POISONED -> StatusCondition.BADLY_POISONED
+        StatusEffect.SOGGY -> StatusCondition.ASLEEP
+        StatusEffect.CONFUSED -> null
     }
 
     // Extension function to convert BattleEngine.BattlePastamon to UI model

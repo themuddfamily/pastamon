@@ -55,6 +55,12 @@ object ItemDataSource {
         Item("paralyze_heal", "Paralyze Heal", "Cures paralysis", ItemCategory.HEALING, 200, effect = ItemEffect.HealStatus("PARALYZED")),
         Item("full_heal", "Full Heal", "Cures all status conditions", ItemCategory.HEALING, 600, effect = ItemEffect.HealStatus(null)),
 
+        // Field / Utility Items
+        Item("escape_rope", "Escape Rope", "Escape from dungeons instantly.", ItemCategory.HEALING, 550),
+        Item("repel", "Repel", "Prevents weak wild encounters for 100 steps.", ItemCategory.HEALING, 350),
+        Item("super_repel", "Super Repel", "Prevents weak wild encounters for 200 steps.", ItemCategory.HEALING, 500),
+        Item("max_repel", "Max Repel", "Prevents weak wild encounters for 250 steps.", ItemCategory.HEALING, 700),
+
         // Pasta Bowls (Pokeballs)
         Item("pasta_bowl", "Pasta Bowl", "Basic catching bowl", ItemCategory.PASTA_BOWL, 200, effect = ItemEffect.CatchMultiplier(1f)),
         Item("great_bowl", "Great Bowl", "Better catching bowl", ItemCategory.PASTA_BOWL, 600, effect = ItemEffect.CatchMultiplier(1.5f)),
@@ -70,8 +76,12 @@ object ItemDataSource {
         Item("x_defense", "X Defense", "Raises Defense in battle", ItemCategory.BATTLE, 550, effect = ItemEffect.StatBoost("DEF", 1)),
         Item("x_speed", "X Speed", "Raises Speed in battle", ItemCategory.BATTLE, 350, effect = ItemEffect.StatBoost("SPD", 1)),
         Item("x_special", "X Special", "Raises Special in battle", ItemCategory.BATTLE, 350, effect = ItemEffect.StatBoost("SPEC", 1)),
+        Item("x_accuracy", "X Accuracy", "Raises accuracy during battle", ItemCategory.BATTLE, 950, effect = ItemEffect.StatBoost("ACC", 1)),
+        Item("x_sp_atk", "X Sp. Atk", "Raises Special Attack during battle", ItemCategory.BATTLE, 350, effect = ItemEffect.StatBoost("SPATK", 1)),
+        Item("x_sp_def", "X Sp. Def", "Raises Special Defense during battle", ItemCategory.BATTLE, 350, effect = ItemEffect.StatBoost("SPDEF", 1)),
         Item("guard_spec", "Guard Spec", "Prevents stat reduction", ItemCategory.BATTLE, 700),
         Item("dire_hit", "Dire Hit", "Raises critical hit rate", ItemCategory.BATTLE, 650),
+        Item("fluffy_tail", "Fluffy Tail", "Guarantees escape from wild battles", ItemCategory.BATTLE, 1000),
 
         // Freshness Items
         Item("fresh_herbs", "Fresh Herbs", "Restores 30% freshness", ItemCategory.FRESH_HERB, 800, effect = ItemEffect.RestoreFreshness(30f)),
@@ -91,6 +101,11 @@ object ItemDataSource {
         Item("choice_spoon", "Choice Spoon", "Boosts Special but locks move", ItemCategory.HELD, 4000),
         Item("focus_sash", "Focus Sash", "Survives one-hit KO with 1 HP", ItemCategory.HELD, 4000),
         Item("life_orb", "Life Orb", "Boosts damage but costs HP", ItemCategory.HELD, 4000),
+        Item("focus_band", "Focus Band", "May prevent fainting from a lethal hit.", ItemCategory.HELD, 4000),
+        Item("quick_claw", "Quick Claw", "May allow holder to move first.", ItemCategory.HELD, 3000),
+        Item("choice_band", "Choice Band", "Boosts Attack but locks into one move.", ItemCategory.HELD, 8000),
+        Item("choice_specs", "Choice Specs", "Boosts Sp. Atk but locks into one move.", ItemCategory.HELD, 8000),
+        Item("choice_scarf", "Choice Scarf", "Boosts Speed but locks into one move.", ItemCategory.HELD, 8000),
 
         // Ingredients (for cooking) - basic ones
         Item("dried_spaghetti", "Dried Spaghetti", "Basic pasta for cooking", ItemCategory.INGREDIENT, 50),
@@ -107,6 +122,46 @@ object ItemDataSource {
         Item("chili_flakes", "Chili Flakes", "Adds heat to dishes", ItemCategory.INGREDIENT, 80),
         Item("pine_nuts", "Pine Nuts", "For authentic pesto", ItemCategory.INGREDIENT, 250),
         Item("egg", "Fresh Egg", "Farm fresh egg", ItemCategory.INGREDIENT, 60),
+
+        // Ingredients (shop SKUs)
+        Item("flour", "Semolina Flour", "High-quality flour for making fresh pasta.", ItemCategory.INGREDIENT, 100),
+        Item("tomato", "San Marzano Tomato", "Premium tomatoes for authentic sauce.", ItemCategory.INGREDIENT, 150),
+        Item("basil", "Fresh Basil", "Fragrant basil leaves from Genoa.", ItemCategory.INGREDIENT, 120),
+        Item("parmesan", "Parmigiano-Reggiano", "Aged 24-month Parmesan cheese.", ItemCategory.INGREDIENT, 500),
+        Item("mozzarella", "Fresh Mozzarella", "Creamy buffalo mozzarella.", ItemCategory.INGREDIENT, 350),
+        Item("pecorino", "Pecorino Romano", "Sharp sheep's milk cheese.", ItemCategory.INGREDIENT, 400),
+        Item("pancetta", "Pancetta", "Italian cured pork belly.", ItemCategory.INGREDIENT, 450),
+        Item("prosciutto", "Prosciutto di Parma", "Aged Italian ham.", ItemCategory.INGREDIENT, 700),
+        Item("cream", "Heavy Cream", "Rich cream for alfredo sauce.", ItemCategory.INGREDIENT, 200),
+        Item("white_wine", "White Wine", "Dry white wine for cooking.", ItemCategory.INGREDIENT, 350),
+        Item("red_pepper", "Calabrian Chili", "Spicy red pepper flakes.", ItemCategory.INGREDIENT, 180),
+        Item("saffron", "Saffron", "Precious saffron threads from L'Aquila.", ItemCategory.INGREDIENT, 1500),
+        Item("truffle", "White Truffle", "Rare Alba white truffle.", ItemCategory.INGREDIENT, 3000),
+        Item("anchovy", "Anchovies", "Salt-cured anchovies from Sicily.", ItemCategory.INGREDIENT, 250),
+        Item("clam", "Fresh Clams", "Vongole for pasta alle vongole.", ItemCategory.INGREDIENT, 400),
+        Item("shrimp", "Gamberi", "Large Mediterranean shrimp.", ItemCategory.INGREDIENT, 500),
+        Item("calamari", "Calamari", "Fresh squid rings.", ItemCategory.INGREDIENT, 450),
+        Item("mushroom", "Porcini Mushrooms", "Earthy wild porcini mushrooms.", ItemCategory.INGREDIENT, 600),
+        Item("artichoke", "Roman Artichoke", "Tender artichoke hearts.", ItemCategory.INGREDIENT, 350),
+        Item("zucchini", "Zucchini", "Fresh Italian zucchini.", ItemCategory.INGREDIENT, 120),
+        Item("eggplant", "Eggplant", "Sicilian eggplant for pasta alla norma.", ItemCategory.INGREDIENT, 150),
+        Item("spinach", "Fresh Spinach", "Tender spinach leaves.", ItemCategory.INGREDIENT, 100),
+        Item("ricotta", "Fresh Ricotta", "Creamy ricotta cheese.", ItemCategory.INGREDIENT, 280),
+        Item("gorgonzola", "Gorgonzola", "Creamy blue cheese.", ItemCategory.INGREDIENT, 450),
+
+        // Regional Specialty Ingredients
+        Item("neapolitan_yeast", "Neapolitan Yeast", "Special yeast for authentic pizza dough.", ItemCategory.INGREDIENT, 800),
+        Item("vesuvio_salt", "Vesuvio Salt", "Mineral-rich salt from volcanic soil.", ItemCategory.INGREDIENT, 600),
+        Item("bolognese_ragu", "Authentic Ragu", "Traditional Bolognese meat sauce.", ItemCategory.INGREDIENT, 900),
+        Item("mortadella", "Mortadella", "Classic Bologna sausage.", ItemCategory.INGREDIENT, 550),
+        Item("cacio_cheese", "Cacio e Pepe Cheese", "Aged cheese perfect for cacio e pepe.", ItemCategory.INGREDIENT, 700),
+        Item("roman_artichoke", "Carciofo Romanesco", "Tender Roman-style artichoke.", ItemCategory.INGREDIENT, 500),
+        Item("pistacchio", "Bronte Pistachio", "Rare green pistachios from Bronte.", ItemCategory.INGREDIENT, 1200),
+        Item("bottarga", "Bottarga", "Cured fish roe from Sardinia.", ItemCategory.INGREDIENT, 1800),
+        Item("squid_ink", "Squid Ink", "Fresh ink for nero di seppia.", ItemCategory.INGREDIENT, 800),
+        Item("radicchio", "Treviso Radicchio", "Bitter red chicory from Veneto.", ItemCategory.INGREDIENT, 350),
+        Item("pesto_genovese", "Pesto Genovese", "Authentic Genovese basil pesto.", ItemCategory.INGREDIENT, 600),
+        Item("focaccia_herbs", "Ligurian Herbs", "Mixed herbs for focaccia.", ItemCategory.INGREDIENT, 280),
 
         // Key Items
         Item("pastadex", "Pastadex", "Records Pastamon data", ItemCategory.KEY_ITEM, 0, isKeyItem = true),

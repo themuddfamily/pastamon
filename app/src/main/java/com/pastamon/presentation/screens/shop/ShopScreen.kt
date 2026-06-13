@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pastamon.presentation.screens.components.common.PastaButton
+import com.pastamon.presentation.screens.components.common.PastaConfirmDialog
 
 @Composable
 fun ShopScreen(
@@ -98,20 +99,11 @@ fun ShopScreen(
 
     // Confirmation dialog
     if (uiState.showConfirmDialog) {
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissDialog() },
-            title = { Text(if (uiState.isBuyMode) "Confirm Purchase" else "Confirm Sale") },
-            text = { Text("Total: ${uiState.totalCost}") },
-            confirmButton = {
-                TextButton(onClick = { viewModel.executeTransaction() }) {
-                    Text("Confirm")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.dismissDialog() }) {
-                    Text("Cancel")
-                }
-            }
+        PastaConfirmDialog(
+            title = if (uiState.isBuyMode) "Confirm Purchase" else "Confirm Sale",
+            message = "Total: ${uiState.totalCost}",
+            onConfirm = { viewModel.executeTransaction() },
+            onDismiss = { viewModel.dismissDialog() }
         )
     }
 }

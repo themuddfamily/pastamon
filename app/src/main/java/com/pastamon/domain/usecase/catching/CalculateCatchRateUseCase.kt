@@ -49,7 +49,24 @@ enum class BowlType(
     LEVEL_BOWL("Level Bowl", 1.0f, "Works better if target level is lower than yours. Up to 4x."),
 
     /** Works well early in battle */
-    TIMER_BOWL("Timer Bowl", 1.0f, "Effectiveness increases each turn. Up to 4x after 10 turns.")
+    TIMER_BOWL("Timer Bowl", 1.0f, "Effectiveness increases each turn. Up to 4x after 10 turns.");
+
+    companion object {
+        /**
+         * Maps an inventory item id (see ItemDataSource) to its [BowlType].
+         * Unknown ids fall back to [CERAMIC_BOWL] so a catch attempt still works.
+         */
+        fun fromItemId(itemId: String): BowlType = when (itemId) {
+            "pasta_bowl" -> CERAMIC_BOWL
+            "great_bowl" -> PORCELAIN_BOWL
+            "ultra_bowl" -> CRYSTAL_BOWL
+            "master_bowl" -> MASTER_BOWL
+            "quick_bowl" -> QUICK_BOWL
+            "timer_bowl" -> TIMER_BOWL
+            "dusk_bowl" -> DARK_BOWL
+            else -> CERAMIC_BOWL
+        }
+    }
 }
 
 /**

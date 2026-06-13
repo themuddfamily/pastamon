@@ -19,10 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Cookie
 import androidx.compose.material.icons.filled.Healing
 import androidx.compose.material.icons.filled.Key
@@ -36,20 +34,16 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -57,8 +51,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.pastamon.presentation.screens.components.common.CircularIconBadge
+import com.pastamon.presentation.screens.components.common.EmptyStateMessage
 import com.pastamon.presentation.screens.components.common.PastaButton
 import com.pastamon.presentation.screens.components.common.PastaButtonVariant
+import com.pastamon.presentation.screens.components.common.PastaScaffold
 import com.pastamon.presentation.theme.BackgroundCream
 import com.pastamon.presentation.theme.PrimaryGolden
 import com.pastamon.presentation.theme.SecondaryTomato
@@ -94,28 +91,10 @@ fun BagScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Bag",
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(
-                            imageVector = Icons.Filled.ArrowBack,
-                            contentDescription = "Go back"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = SurfaceTan
-                )
-            )
-        }
+    PastaScaffold(
+        title = "Bag",
+        onBack = { navController.popBackStack() },
+        containerColor = SurfaceTan
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -132,7 +111,12 @@ fun BagScreen(
             // Item List
             Box(modifier = Modifier.weight(1f)) {
                 if (uiState.currentItems.isEmpty()) {
-                    EmptyBagMessage(category = uiState.selectedCategory)
+                    EmptyStateMessage(
+                        modifier = Modifier.fillMaxSize(),
+                        icon = uiState.selectedCategory.icon,
+                        title = "No ${uiState.selectedCategory.displayName}",
+                        subtitle = "This pocket is empty"
+                    )
                 } else {
                     ItemList(
                         items = uiState.currentItems,
@@ -280,23 +264,11 @@ private fun ItemCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Item Icon
-            Surface(
-                modifier = Modifier.size(48.dp),
-                shape = CircleShape,
-                color = item.category.color.copy(alpha = 0.2f)
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Icon(
-                        imageVector = item.category.icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                        tint = item.category.color
-                    )
-                }
-            }
+            CircularIconBadge(
+                icon = item.category.icon,
+                backgroundColor = item.category.color.copy(alpha = 0.2f),
+                tint = item.category.color
+            )
 
             Spacer(modifier = Modifier.width(12.dp))
 
@@ -397,39 +369,6 @@ private fun ItemActionPanel(
                     )
                 }
             }
-        }
-    }
-}
-
-/**
- * Message shown when a bag category is empty.
- */
-@Composable
-private fun EmptyBagMessage(category: BagCategory) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                imageVector = category.icon,
-                contentDescription = null,
-                modifier = Modifier.size(64.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "No ${category.displayName}",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = "This pocket is empty",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-            )
         }
     }
 }

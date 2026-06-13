@@ -1,16 +1,12 @@
 package com.pastamon.data.local.database.dao
 
 import androidx.room.Dao
-import androidx.room.Delete
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Update
 import com.pastamon.data.local.database.entities.RestaurantEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface RestaurantDao {
+interface RestaurantDao : BaseDao<RestaurantEntity> {
 
     @Query("SELECT * FROM restaurant")
     fun getAll(): Flow<List<RestaurantEntity>>
@@ -23,15 +19,6 @@ interface RestaurantDao {
 
     @Query("SELECT * FROM restaurant WHERE location = :location")
     suspend fun getByLocation(location: String): RestaurantEntity?
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(restaurant: RestaurantEntity): Long
-
-    @Update
-    suspend fun update(restaurant: RestaurantEntity)
-
-    @Delete
-    suspend fun delete(restaurant: RestaurantEntity)
 
     @Query("UPDATE restaurant SET level = :level WHERE id = :id")
     suspend fun updateLevel(id: Long, level: Int)

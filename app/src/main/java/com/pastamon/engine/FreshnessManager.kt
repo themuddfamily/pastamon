@@ -69,21 +69,6 @@ class FreshnessManager(
     private val timeProvider: () -> Long = { System.currentTimeMillis() }
 ) {
     companion object {
-        /** Freshness decay per hour of real-world time */
-        const val DECAY_PER_HOUR = 1f
-
-        /** Minimum battle decay percentage */
-        const val BATTLE_DECAY_MIN = 2f
-
-        /** Maximum battle decay percentage */
-        const val BATTLE_DECAY_MAX = 5f
-
-        /** Flat decay penalty for fainting */
-        const val FAINT_DECAY = 15f
-
-        /** Number of steps required for 1% decay */
-        const val STEPS_PER_DECAY = 1000
-
         /** Minimum freshness percentage required for evolution */
         const val MIN_FRESHNESS_FOR_EVOLUTION = 25f
 

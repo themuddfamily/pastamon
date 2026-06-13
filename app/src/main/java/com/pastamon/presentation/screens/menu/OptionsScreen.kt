@@ -11,40 +11,33 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.pastamon.presentation.screens.components.common.LabelValueRow
+import com.pastamon.presentation.screens.components.common.PastaScaffold
+import com.pastamon.presentation.screens.components.common.PastaSectionCard
 import com.pastamon.presentation.theme.BackgroundCream
 import com.pastamon.presentation.theme.PrimaryGolden
 import com.pastamon.presentation.theme.SurfaceTan
@@ -65,7 +58,6 @@ enum class TextSpeed(val displayName: String, val value: Int) {
  * @param navController Navigation controller for screen transitions
  * @param viewModel The OptionsViewModel instance
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OptionsScreen(
     navController: NavController,
@@ -73,28 +65,10 @@ fun OptionsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Options",
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(
-                            imageVector = Icons.Filled.ArrowBack,
-                            contentDescription = "Go back"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = SurfaceTan
-                )
-            )
-        }
+    PastaScaffold(
+        title = "Options",
+        onBack = { navController.popBackStack() },
+        containerColor = SurfaceTan
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -106,7 +80,11 @@ fun OptionsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Audio Settings Section
-            SettingsSection(title = "Audio") {
+            PastaSectionCard(
+                title = "Audio",
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = SurfaceTan
+            ) {
                 // Music Volume
                 VolumeSlider(
                     icon = Icons.Default.MusicNote,
@@ -127,7 +105,11 @@ fun OptionsScreen(
             }
 
             // Text Settings Section
-            SettingsSection(title = "Text") {
+            PastaSectionCard(
+                title = "Text",
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = SurfaceTan
+            ) {
                 TextSpeedSelector(
                     selectedSpeed = uiState.textSpeed,
                     onSpeedSelected = { viewModel.setTextSpeed(it) }
@@ -135,7 +117,11 @@ fun OptionsScreen(
             }
 
             // Battle Settings Section
-            SettingsSection(title = "Battle") {
+            PastaSectionCard(
+                title = "Battle",
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = SurfaceTan
+            ) {
                 ToggleSetting(
                     icon = Icons.Default.Animation,
                     label = "Battle Animations",
@@ -146,10 +132,14 @@ fun OptionsScreen(
             }
 
             // About Section
-            SettingsSection(title = "About") {
+            PastaSectionCard(
+                title = "About",
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = SurfaceTan
+            ) {
                 Column {
-                    InfoRow(label = "Version", value = "1.0.0")
-                    InfoRow(label = "Build", value = "2024.01.001")
+                    LabelValueRow(label = "Version", value = "1.0.0")
+                    LabelValueRow(label = "Build", value = "2024.01.001")
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Pastamon - A pasta-themed monster catching adventure!",
@@ -158,34 +148,6 @@ fun OptionsScreen(
                     )
                 }
             }
-        }
-    }
-}
-
-/**
- * A settings section card with title and content.
- */
-@Composable
-private fun SettingsSection(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = SurfaceTan),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = PrimaryGolden
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            content()
         }
     }
 }
@@ -335,29 +297,3 @@ private fun ToggleSetting(
     }
 }
 
-/**
- * Simple info row for about section.
- */
-@Composable
-private fun InfoRow(
-    label: String,
-    value: String
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
-}

@@ -29,29 +29,21 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.LocalDining
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -71,8 +63,16 @@ import androidx.compose.ui.unit.dp
 import com.pastamon.domain.model.cooking.DishEffect
 import com.pastamon.domain.model.cooking.Recipe
 import com.pastamon.domain.model.cooking.SpecialDishEffect
+import com.pastamon.presentation.screens.components.common.EmptyStateMessage
+import com.pastamon.presentation.screens.components.common.PastaButton
+import com.pastamon.presentation.screens.components.common.PastaButtonVariant
+import com.pastamon.presentation.screens.components.common.PastaScaffold
+import com.pastamon.presentation.theme.ErrorRed
+import com.pastamon.presentation.theme.GoldStar
+import com.pastamon.presentation.theme.PastaButtonTextBrown
 import com.pastamon.presentation.theme.PrimaryGolden
 import com.pastamon.presentation.theme.SecondaryTomato
+import com.pastamon.presentation.theme.SuccessGreen
 
 /**
  * Recipe Book Screen.
@@ -88,38 +88,10 @@ fun RecipeBookScreen(
     val uiState by viewModel.uiState.collectAsState()
     var expandedRecipeId by remember { mutableStateOf<String?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Restaurant,
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Recipe Book",
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = SecondaryTomato,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White
-                )
-            )
-        }
+    PastaScaffold(
+        title = "Recipe Book",
+        onBack = onNavigateBack,
+        containerColor = SecondaryTomato
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -136,7 +108,17 @@ fun RecipeBookScreen(
             val filteredRecipes = viewModel.getFilteredRecipes()
 
             if (filteredRecipes.isEmpty()) {
-                EmptyRecipesMessage(category = uiState.selectedCategory)
+                val category = uiState.selectedCategory
+                EmptyStateMessage(
+                    title = if (category == RecipeCategory.ALL) {
+                        "No recipes discovered yet!"
+                    } else {
+                        "No ${category.name.lowercase()} recipes discovered"
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    icon = Icons.Default.Restaurant,
+                    subtitle = "Explore the world to find new recipes"
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -201,43 +183,9 @@ private fun CategoryFilterRow(
                 } else null,
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = PrimaryGolden,
-                    selectedLabelColor = Color(0xFF442B10),
-                    selectedLeadingIconColor = Color(0xFF442B10)
+                    selectedLabelColor = PastaButtonTextBrown,
+                    selectedLeadingIconColor = PastaButtonTextBrown
                 )
-            )
-        }
-    }
-}
-
-@Composable
-private fun EmptyRecipesMessage(category: RecipeCategory) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                imageVector = Icons.Default.Restaurant,
-                contentDescription = null,
-                modifier = Modifier.size(64.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = if (category == RecipeCategory.ALL) {
-                    "No recipes discovered yet!"
-                } else {
-                    "No ${category.name.lowercase()} recipes discovered"
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = "Explore the world to find new recipes",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
             )
         }
     }
@@ -320,7 +268,7 @@ private fun RecipeCard(
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(Color(0xFF4CAF50))
+                                .background(SuccessGreen)
                                 .padding(4.dp)
                         ) {
                             Icon(
@@ -410,14 +358,11 @@ private fun RecipeCard(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     // Cook Button
-                    Button(
+                    PastaButton(
                         onClick = onSelectRecipe,
                         enabled = hasIngredients,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = PrimaryGolden,
-                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
+                        variant = PastaButtonVariant.PRIMARY
                     ) {
                         Icon(
                             imageVector = Icons.Default.LocalDining,
@@ -425,8 +370,7 @@ private fun RecipeCard(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (hasIngredients) "Cook This Recipe" else "Missing Ingredients",
-                            color = if (hasIngredients) Color(0xFF442B10) else MaterialTheme.colorScheme.onSurfaceVariant
+                            text = if (hasIngredients) "Cook This Recipe" else "Missing Ingredients"
                         )
                     }
                 }
@@ -473,7 +417,7 @@ private fun IngredientRequirementRow(
         Icon(
             imageVector = if (hasIngredient) Icons.Default.Check else Icons.Default.Close,
             contentDescription = null,
-            tint = if (hasIngredient) Color(0xFF4CAF50) else Color(0xFFF44336),
+            tint = if (hasIngredient) SuccessGreen else ErrorRed,
             modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -490,7 +434,7 @@ private fun IngredientRequirementRow(
         Text(
             text = "x$count",
             style = MaterialTheme.typography.bodySmall,
-            color = if (hasIngredient) Color(0xFF4CAF50) else Color(0xFFF44336)
+            color = if (hasIngredient) SuccessGreen else ErrorRed
         )
     }
 }
@@ -503,7 +447,7 @@ private fun OptionalIngredientChip(
     Card(
         colors = CardDefaults.cardColors(
             containerColor = if (hasIt) {
-                Color(0xFF4CAF50).copy(alpha = 0.2f)
+                SuccessGreen.copy(alpha = 0.2f)
             } else {
                 MaterialTheme.colorScheme.surfaceVariant
             }
@@ -518,7 +462,7 @@ private fun OptionalIngredientChip(
                 Icon(
                     imageVector = Icons.Default.Star,
                     contentDescription = null,
-                    tint = Color(0xFFFFD700),
+                    tint = GoldStar,
                     modifier = Modifier.size(14.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -526,7 +470,7 @@ private fun OptionalIngredientChip(
             Text(
                 text = name,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (hasIt) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (hasIt) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -565,7 +509,7 @@ private fun EffectsSection(effect: DishEffect) {
                             text = if (boostPercent >= 0) "+$boostPercent%" else "$boostPercent%",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (boostPercent >= 0) Color(0xFF4CAF50) else Color(0xFFF44336)
+                            color = if (boostPercent >= 0) SuccessGreen else ErrorRed
                         )
                     }
                 }
@@ -583,7 +527,7 @@ private fun EffectsSection(effect: DishEffect) {
                         text = "+${(effect.freshnessRestore * 100).toInt()}%",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF4CAF50)
+                        color = SuccessGreen
                     )
                 }
             }
@@ -597,7 +541,7 @@ private fun EffectsSection(effect: DishEffect) {
                     Icon(
                         imageVector = Icons.Default.Star,
                         contentDescription = null,
-                        tint = Color(0xFFFFD700),
+                        tint = GoldStar,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -605,7 +549,7 @@ private fun EffectsSection(effect: DishEffect) {
                         text = formatSpecialEffect(special),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFFFFD700)
+                        color = GoldStar
                     )
                 }
             }

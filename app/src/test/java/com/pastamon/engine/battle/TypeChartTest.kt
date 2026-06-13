@@ -186,7 +186,6 @@ class TypeChartTest {
             Arguments.of(DARK, LIGHT),
             Arguments.of(LIGHT, LIGHT),
             Arguments.of(LIGHT, PSYCHIC),
-            Arguments.of(PSYCHIC, DARK),
             Arguments.of(PSYCHIC, PSYCHIC),
             Arguments.of(STEEL, FIRE),
             Arguments.of(STEEL, ELECTRIC),
@@ -220,10 +219,11 @@ class TypeChartTest {
     inner class NormalEffectiveness {
 
         @Test
-        @DisplayName("Wheat has no special matchups - returns 1x for most types")
+        @DisplayName("Wheat is neutral against types outside its reconciliation matchups")
         fun `wheat returns normal effectiveness against most types`() {
-            // Wheat has no defined super effective or weak matchups
-            val typesToTest = listOf(CHEESE, MEAT, CREAM, FIRE, ICE, ELECTRIC)
+            // After reconciliation Wheat has offensive matchups vs ICE/WATER/FIRE/BUG;
+            // it remains neutral against everything else.
+            val typesToTest = listOf(CHEESE, MEAT, CREAM, ELECTRIC)
             typesToTest.forEach { defender ->
                 val effectiveness = TypeChart.getBaseEffectiveness(WHEAT, defender)
                 assertEquals(1.0f, effectiveness, 0.001f,
@@ -367,12 +367,12 @@ class TypeChartTest {
         }
 
         @Test
-        @DisplayName("Types without self-resistance return 1x")
+        @DisplayName("Self-matchups: undefined return 1x, Water self-resists after reconciliation")
         fun `types without defined self resistance return neutral`() {
-            // RICE, PASTRY, WATER, BUG have no defined matchups
+            // RICE/PASTRY/BUG have no self-matchup; WATER now self-resists (0.5x) after reconciliation.
             assertEquals(1.0f, TypeChart.getBaseEffectiveness(RICE, RICE), 0.001f)
             assertEquals(1.0f, TypeChart.getBaseEffectiveness(PASTRY, PASTRY), 0.001f)
-            assertEquals(1.0f, TypeChart.getBaseEffectiveness(WATER, WATER), 0.001f)
+            assertEquals(0.5f, TypeChart.getBaseEffectiveness(WATER, WATER), 0.001f)
             assertEquals(1.0f, TypeChart.getBaseEffectiveness(BUG, BUG), 0.001f)
         }
     }
@@ -428,7 +428,8 @@ class TypeChartTest {
             val weaknesses = TypeChart.getWeaknessesFor(ICE)
             assertTrue(weaknesses.contains(FIRE), "Fire should be a weakness for Ice")
             assertTrue(weaknesses.contains(STEEL), "Steel should be a weakness for Ice")
-            assertEquals(2, weaknesses.size)
+            assertTrue(weaknesses.contains(WHEAT), "Wheat should be a weakness for Ice (reconciliation)")
+            assertEquals(3, weaknesses.size)
         }
 
         @Test
@@ -647,13 +648,13 @@ class TypeChartTest {
     inner class RegressionTests {
 
         @Test
-        @DisplayName("Psychic vs Dark is correctly 0.5x (not super effective)")
-        fun `psychic vs dark is weak not super effective`() {
-            // This is a tricky case based on the TypeChart comments
-            // Psychic is weak (0.5x) against Dark, not super effective
-            val effectiveness = TypeChart.getBaseEffectiveness(PSYCHIC, DARK)
-            assertEquals(0.5f, effectiveness, 0.001f,
-                "Psychic should be weak against Dark (0.5x)")
+        @DisplayName("Reconciliation immunities are 0x (Psychic vs Dark, Electric vs Potato)")
+        fun `reconciliation immunities are zero`() {
+            // Reconciliation restored the legacy immunities from the old use-case table.
+            assertEquals(0.0f, TypeChart.getBaseEffectiveness(PSYCHIC, DARK), 0.001f,
+                "Psychic should have no effect on Dark (0x)")
+            assertEquals(0.0f, TypeChart.getBaseEffectiveness(ELECTRIC, POTATO), 0.001f,
+                "Electric should have no effect on Potato (0x)")
         }
 
         @Test
@@ -717,18 +718,17 @@ class TypeChartTest {
         }
 
         @Test
-        @DisplayName("Undefined types (RICE, PASTRY, BUG, WATER) return neutral")
+        @DisplayName("Undefined matchups still fall back to neutral after reconciliation")
         fun `undefined types return neutral`() {
-            // These types have no defined matchups in the chart
-            val undefinedTypes = listOf(RICE, PASTRY, BUG)
+            // After reconciliation RICE/PASTRY/BUG/WATER gained some offensive matchups,
+            // but pairs with no defined entry still return 1x.
+            assertEquals(1.0f, TypeChart.getBaseEffectiveness(RICE, PASTRY), 0.001f)
+            assertEquals(1.0f, TypeChart.getBaseEffectiveness(PASTRY, BUG), 0.001f)
+            assertEquals(1.0f, TypeChart.getBaseEffectiveness(BUG, RICE), 0.001f)
+            assertEquals(1.0f, TypeChart.getBaseEffectiveness(RICE, RICE), 0.001f)
 
-            undefinedTypes.forEach { attackType ->
-                undefinedTypes.forEach { defenderType ->
-                    val effectiveness = TypeChart.getBaseEffectiveness(attackType, defenderType)
-                    assertEquals(1.0f, effectiveness, 0.001f,
-                        "$attackType vs $defenderType should be neutral (undefined)")
-                }
-            }
+            // Newly defined reconciliation matchup:
+            assertEquals(0.5f, TypeChart.getBaseEffectiveness(RICE, BUG), 0.001f)
 
             // Note: WATER is special - it's weak to Electric (4x)
             assertEquals(4.0f, TypeChart.getBaseEffectiveness(ELECTRIC, WATER), 0.001f)
