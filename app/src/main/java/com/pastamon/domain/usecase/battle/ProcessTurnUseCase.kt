@@ -432,9 +432,9 @@ class ProcessTurnUseCase @Inject constructor(
             }
             StatusCondition.BADLY_POISONED -> {
                 // Badly poisoned damage increases each turn
-                val turnMultiplier = (pastamon.turnsInBattle + 1).coerceAtMost(15)
+                val turnMultiplier = (pastamon.badlyPoisonedTurns + 1).coerceAtMost(15)
                 val damage = maxHp * turnMultiplier / 16
-                val updated = pastamon.takeDamage(damage)
+                val updated = pastamon.takeDamage(damage).copy(badlyPoisonedTurns = pastamon.badlyPoisonedTurns + 1)
                 updated to "${pastamon.instance.displayName} was badly hurt by poison!"
             }
             else -> pastamon to null

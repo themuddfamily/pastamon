@@ -182,7 +182,8 @@ class ApplyMoveUseCase @Inject constructor(
                         val newStatus = mapStatusEffect(effect.status)
                         if (updatedDefender.instance.statusCondition == null && newStatus != null) {
                             updatedDefender = updatedDefender.copy(
-                                instance = updatedDefender.instance.copy(statusCondition = newStatus)
+                                instance = updatedDefender.instance.copy(statusCondition = newStatus),
+                                badlyPoisonedTurns = if (newStatus == StatusCondition.BADLY_POISONED) 0 else updatedDefender.badlyPoisonedTurns
                             )
                             statusApplied = newStatus
                             messages.add("${getDisplayName(updatedDefender)} was ${getStatusMessage(newStatus)}!")

@@ -12,6 +12,7 @@ import com.pastamon.domain.model.pastamon.PastamonStats
  * @param currentSauce Active sauce coating, if any
  * @param volatileStatus Set of volatile status conditions
  * @param turnsInBattle How many turns this Pastamon has been active
+ * @param badlyPoisonedTurns Turns since BADLY_POISONED was applied; 0 if not badly poisoned
  * @param lastMoveUsed ID of the last move used (for Encore, etc.)
  * @param currentHp Battle-specific HP tracking (separate from instance for damage during battle)
  * @param ability The active ability (if abilities can change mid-battle)
@@ -22,6 +23,7 @@ data class BattlePastamon(
     val currentSauce: SauceCoat? = null,
     val volatileStatus: Set<VolatileStatus> = emptySet(),
     val turnsInBattle: Int = 0,
+    val badlyPoisonedTurns: Int = 0,
     val lastMoveUsed: String? = null,
     val currentHp: Int = instance.currentHp,
     val abilityId: String? = null
@@ -189,6 +191,7 @@ data class BattlePastamon(
             statStages = defaultStatStages(),
             volatileStatus = emptySet(),
             turnsInBattle = 0,
+            badlyPoisonedTurns = 0,
             lastMoveUsed = null
             // currentSauce persists through switches
         )
