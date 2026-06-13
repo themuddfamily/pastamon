@@ -29,7 +29,7 @@ class LevelUpProcessor @Inject constructor(
         while (newLevel > current.level && current.level < 100) {
             // Get species data for base stats
             val species = PastamonDataSource.getById(current.speciesId)
-            val baseStats = species?.baseStats ?: continue
+            val baseStats = species?.baseStats ?: break
 
             val oldStats = current.calculateEffectiveStats(baseStats)
             current = current.copy(level = current.level + 1)
@@ -65,7 +65,7 @@ class LevelUpProcessor @Inject constructor(
             ))
 
             // Heal HP proportionally on level up
-            val hpPercent = pastamon.currentHp.toFloat() / oldStats.hp
+            val hpPercent = current.currentHp.toFloat() / oldStats.hp
             current = current.copy(currentHp = (newStats.hp * hpPercent).toInt())
 
             newLevel = experienceCalculator.getLevelForExp(current.experience)
