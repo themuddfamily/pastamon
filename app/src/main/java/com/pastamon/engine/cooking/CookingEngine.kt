@@ -377,7 +377,7 @@ class CookingEngine {
 
                     // Apply a small general boost
                     bonusEffect = bonusEffect.copy(
-                        freshnessRestore = (bonusEffect.freshnessRestore + 0.02f).coerceIn(0f, 1f)
+                        freshnessRestore = (bonusEffect.freshnessRestore + smallBoost).coerceIn(0f, 1f)
                     )
                 }
             }
