@@ -61,8 +61,8 @@ class WildEncounterSystem(
         val mealModifier = modifiers.encounterRateMultiplier
         val totalChance = (baseChance + stepsBonus) * mealModifier
 
-        // Roll for encounter
-        if (Random.nextFloat() > totalChance) {
+        // Roll for encounter (encounter triggers when random < chance)
+        if (Random.nextFloat() >= totalChance) {
             return EncounterResult.NoEncounter
         }
 
@@ -149,7 +149,8 @@ class WildEncounterSystem(
             }
         }
 
-        return encounters.last()
+        // FP edge case; uniform fallback avoids last-entry bias
+        return encounters.random()
     }
 
     /**

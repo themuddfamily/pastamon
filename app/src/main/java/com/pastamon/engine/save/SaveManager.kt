@@ -96,6 +96,11 @@ class SaveManager @Inject constructor(
 
     suspend fun deleteSave(): Boolean = withContext(Dispatchers.IO) {
         try {
+            // TODO(save-integrity): clearAllTables() itself is safe, but the Room DB
+            // is currently configured with .fallbackToDestructiveMigration() in
+            // core/di/DatabaseModule.kt (and data/local/database/PastamonDatabase.kt).
+            // That means a schema-version bump wipes the user's save silently on
+            // upgrade. Replace those calls with proper Room Migration(...) impls.
             database.clearAllTables()
             preferences.hasSaveFile = false
             true

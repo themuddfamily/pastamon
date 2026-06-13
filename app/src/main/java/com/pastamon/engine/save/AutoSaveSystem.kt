@@ -43,8 +43,8 @@ class AutoSaveSystem @Inject constructor(
         autoSaveJob = null
     }
 
-    fun triggerManualSave(onSave: suspend () -> Unit) {
-        scope.launch {
+    fun triggerManualSave(onSave: suspend () -> Unit): Job {
+        return scope.launch {
             _isSaving.value = true
             try {
                 onSave()
@@ -53,6 +53,14 @@ class AutoSaveSystem @Inject constructor(
                 _isSaving.value = false
             }
         }
+    }
+
+    /**
+     * Cancels the internal coroutine scope. Expose for the DI layer to call
+     * on app teardown; this class does not wire itself into a lifecycle.
+     */
+    fun shutdown() {
+        scope.cancel()
     }
 
     companion object {

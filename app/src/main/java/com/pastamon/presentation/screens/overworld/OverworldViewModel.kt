@@ -109,10 +109,22 @@ class OverworldViewModel @Inject constructor(
                 ?: LocationDataSource.getById("tagliatelle_town")
 
             if (location != null) {
-                // Set player to center of map when loading location
-                val centerX = location.mapData.width / 2
-                val centerY = location.mapData.height / 2
-                worldEngine.teleportToLocation(location, centerX, centerY)
+                // Position priority:
+                //   1) Saved player position for this location (when Player gains
+                //      positionX/positionY fields, prefer those here).
+                //   2) Location's defined spawn point (Location.spawnX/spawnY).
+                //   3) Map center as last-resort fallback.
+                // Current domain models do not yet expose (1) or (2), so we fall
+                // through to (3) for now; the structure below makes it a one-line
+                // change to wire in the saved/spawn coordinates once available.
+                val savedX: Int? = null // TODO: player?.positionX when added
+                val savedY: Int? = null // TODO: player?.positionY when added
+                val spawnX: Int? = null // TODO: location.spawnX when added
+                val spawnY: Int? = null // TODO: location.spawnY when added
+
+                val x = savedX ?: spawnX ?: (location.mapData.width / 2)
+                val y = savedY ?: spawnY ?: (location.mapData.height / 2)
+                worldEngine.teleportToLocation(location, x, y)
             }
 
             updateUiStateFromWorld()
