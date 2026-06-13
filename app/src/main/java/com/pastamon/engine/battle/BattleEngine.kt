@@ -918,7 +918,7 @@ class BattleEngine(
             val sauceResult = SauceSystem.processEndOfTurn(
                 pastamon.activeSauce, pastamon.currentHp, pastamon.maxHp
             )
-            if (sauceResult.healing > 0) {
+            if (sauceResult.healing > 0 && !pastamon.isFainted) {
                 pastamon = pastamon.heal(sauceResult.healing)
                 if (sauceResult.message != null) {
                     events.add(BattleLogEntry(state.turnNumber, sauceResult.message, LogType.HEALING))
@@ -958,7 +958,7 @@ class BattleEngine(
                     random = random
                 )
             )
-            if (abilityResult.healing > 0) {
+            if (abilityResult.healing > 0 && !pastamon.isFainted) {
                 pastamon = pastamon.heal(abilityResult.healing)
                 if (abilityResult.message != null) {
                     events.add(BattleLogEntry(state.turnNumber, abilityResult.message, LogType.HEALING))
