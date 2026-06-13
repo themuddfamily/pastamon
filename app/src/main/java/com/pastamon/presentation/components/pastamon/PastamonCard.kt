@@ -310,7 +310,7 @@ private fun MiniPastamonCard(
 ) {
     val effectiveStats = pastamon.calculateEffectiveStats(species.baseStats)
     val maxHp = effectiveStats.hp
-    val hpPercent = pastamon.currentHp.toFloat() / maxHp
+    val hpPercent = if (maxHp > 0) pastamon.currentHp.toFloat() / maxHp else 0f
     val hpColor = when {
         hpPercent > 0.5f -> Color(0xFF4CAF50)
         hpPercent > 0.25f -> Color(0xFFFF9800)
@@ -517,7 +517,7 @@ private fun HPBar(
     maxHp: Int,
     modifier: Modifier = Modifier
 ) {
-    val hpPercent = currentHp.toFloat() / maxHp
+    val hpPercent = if (maxHp > 0) currentHp.toFloat() / maxHp else 0f
     val hpColor = getHPColor(currentHp, maxHp)
 
     Column(modifier = modifier) {

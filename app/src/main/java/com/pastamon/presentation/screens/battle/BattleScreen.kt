@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,6 +65,7 @@ import com.pastamon.domain.model.pastamon.PastamonType
 import com.pastamon.presentation.components.battle.BattleAnimationContainer
 import com.pastamon.presentation.components.battle.CompactTemperatureDisplay
 import com.pastamon.presentation.components.battle.HPBar
+import com.pastamon.presentation.components.battle.MoveAnimation
 import com.pastamon.presentation.components.battle.MoveSelector
 import com.pastamon.presentation.components.battle.SauceIndicator
 import com.pastamon.presentation.components.battle.getSauceColor
@@ -82,21 +84,64 @@ fun BattleScreen(
     viewModel: BattleViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var currentAnimation by remember { mutableStateOf<AnimationType?>(null) }
+    // Independent sprite animations for each side so an attacker can lunge
+    // while its target recoils on the same frame.
+    var playerAnim by remember { mutableStateOf<AnimationType?>(null) }
+    var enemyAnim by remember { mutableStateOf<AnimationType?>(null) }
+    // The move-type effect overlay (fire, water, ice, ...) drawn over whichever
+    // side the current move is striking.
+    var playerMoveFx by remember { mutableStateOf<PastamonType?>(null) }
+    var enemyMoveFx by remember { mutableStateOf<PastamonType?>(null) }
     var currentMessage by remember { mutableStateOf<String?>(null) }
 
-    // Handle one-time events
-    LaunchedEffect(Unit) {
+    // Handle one-time events: each maps to the sprite animation and/or the
+    // move-type overlay that should play for that beat of the turn.
+    LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
+                is BattleUiEvent.MoveUsed -> {
+                    val attackAnim = when (event.category) {
+                        MoveCategory.PHYSICAL -> AnimationType.PHYSICAL_ATTACK
+                        MoveCategory.SPECIAL -> AnimationType.SPECIAL_ATTACK
+                        MoveCategory.STATUS -> AnimationType.SPECIAL_ATTACK
+                    }
+                    // Damaging moves throw their effect at the opponent; status
+                    // moves power up the caster, so the effect stays on it.
+                    val fxOnCaster = event.category == MoveCategory.STATUS
+                    if (event.byPlayer) {
+                        playerAnim = attackAnim
+                        if (fxOnCaster) playerMoveFx = event.moveType else enemyMoveFx = event.moveType
+                    } else {
+                        enemyAnim = attackAnim
+                        if (fxOnCaster) enemyMoveFx = event.moveType else playerMoveFx = event.moveType
+                    }
+                }
+                is BattleUiEvent.Hit -> {
+                    val hitAnim = if (event.critical) {
+                        AnimationType.CRITICAL_HIT
+                    } else {
+                        AnimationType.TAKE_DAMAGE
+                    }
+                    if (event.onPlayer) playerAnim = hitAnim else enemyAnim = hitAnim
+                }
+                is BattleUiEvent.Fainted -> {
+                    if (event.onPlayer) playerAnim = AnimationType.FAINT
+                    else enemyAnim = AnimationType.FAINT
+                }
+                is BattleUiEvent.StatusFx -> {
+                    val fxAnim = when (event.kind) {
+                        StatusFxKind.HEAL -> AnimationType.HEAL
+                        StatusFxKind.STAT_RAISE -> AnimationType.STAT_RAISE
+                        StatusFxKind.STAT_LOWER -> AnimationType.STAT_LOWER
+                        StatusFxKind.SAUCE -> AnimationType.SAUCE_SPLASH
+                    }
+                    if (event.onPlayer) playerAnim = fxAnim else enemyAnim = fxAnim
+                }
                 is BattleUiEvent.BowlShake -> {
-                    currentAnimation = AnimationType.POKEBALL_SHAKE
+                    enemyAnim = AnimationType.TAKE_DAMAGE
                 }
                 is BattleUiEvent.BattleComplete -> {
                     navController.popBackStack()
-                }
-                is BattleUiEvent.ShowAnimation -> {
-                    // Map animation type string to AnimationType
                 }
             }
         }
@@ -111,9 +156,15 @@ fun BattleScreen(
 
     BattleScreenContent(
         uiState = uiState,
-        currentAnimation = currentAnimation,
+        playerAnim = playerAnim,
+        enemyAnim = enemyAnim,
+        playerMoveFx = playerMoveFx,
+        enemyMoveFx = enemyMoveFx,
         currentMessage = currentMessage,
-        onAnimationComplete = { currentAnimation = null },
+        onPlayerAnimComplete = { playerAnim = null },
+        onEnemyAnimComplete = { enemyAnim = null },
+        onPlayerMoveFxComplete = { playerMoveFx = null },
+        onEnemyMoveFxComplete = { enemyMoveFx = null },
         onMessageDismiss = {
             currentMessage = null
             // Let the ViewModel leave SHOWING_MESSAGE, otherwise the message
@@ -145,9 +196,15 @@ fun BattleScreen(
 @Composable
 private fun BattleScreenContent(
     uiState: BattleUiState,
-    currentAnimation: AnimationType?,
+    playerAnim: AnimationType?,
+    enemyAnim: AnimationType?,
+    playerMoveFx: PastamonType?,
+    enemyMoveFx: PastamonType?,
     currentMessage: String?,
-    onAnimationComplete: () -> Unit,
+    onPlayerAnimComplete: () -> Unit,
+    onEnemyAnimComplete: () -> Unit,
+    onPlayerMoveFxComplete: () -> Unit,
+    onEnemyMoveFxComplete: () -> Unit,
     onMessageDismiss: () -> Unit,
     onFightClick: () -> Unit,
     onBagClick: () -> Unit,
@@ -180,9 +237,10 @@ private fun BattleScreenContent(
             // Top section - Enemy Pastamon
             EnemyPastamonSection(
                 pastamon = uiState.enemyPastamon,
-                currentAnimation = if (currentAnimation == AnimationType.TAKE_DAMAGE &&
-                    uiState.currentPhase == BattlePhase.ANIMATING) currentAnimation else null,
-                onAnimationComplete = onAnimationComplete,
+                currentAnimation = enemyAnim,
+                moveFx = enemyMoveFx,
+                onAnimationComplete = onEnemyAnimComplete,
+                onMoveFxComplete = onEnemyMoveFxComplete,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(0.35f)
@@ -199,8 +257,10 @@ private fun BattleScreenContent(
             // Bottom section - Player Pastamon
             PlayerPastamonSection(
                 pastamon = uiState.playerPastamon,
-                currentAnimation = currentAnimation,
-                onAnimationComplete = onAnimationComplete,
+                currentAnimation = playerAnim,
+                moveFx = playerMoveFx,
+                onAnimationComplete = onPlayerAnimComplete,
+                onMoveFxComplete = onPlayerMoveFxComplete,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(0.25f)
@@ -311,7 +371,9 @@ data class MoveUiForSelector(
 private fun EnemyPastamonSection(
     pastamon: BattlePastamonUi?,
     currentAnimation: AnimationType?,
+    moveFx: PastamonType?,
     onAnimationComplete: () -> Unit,
+    onMoveFxComplete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -327,16 +389,22 @@ private fun EnemyPastamonSection(
                     .width(200.dp)
             )
 
-            // Sprite (center-right)
-            BattleAnimationContainer(
-                animationType = currentAnimation,
-                onAnimationComplete = onAnimationComplete,
-                modifier = Modifier.align(Alignment.CenterEnd)
-            ) {
-                PastamonSprite(
-                    pastamon = pastamon,
-                    isBackSprite = false,
-                    modifier = Modifier.size(120.dp)
+            // Sprite (center-right) with the move-type effect overlaid on top.
+            Box(modifier = Modifier.align(Alignment.CenterEnd)) {
+                BattleAnimationContainer(
+                    animationType = currentAnimation,
+                    onAnimationComplete = onAnimationComplete
+                ) {
+                    PastamonSprite(
+                        pastamon = pastamon,
+                        isBackSprite = false,
+                        modifier = Modifier.size(120.dp)
+                    )
+                }
+                MoveEffectOverlay(
+                    moveType = moveFx,
+                    onAnimationEnd = onMoveFxComplete,
+                    modifier = Modifier.matchParentSize()
                 )
             }
         }
@@ -350,23 +418,31 @@ private fun EnemyPastamonSection(
 private fun PlayerPastamonSection(
     pastamon: BattlePastamonUi?,
     currentAnimation: AnimationType?,
+    moveFx: PastamonType?,
     onAnimationComplete: () -> Unit,
+    onMoveFxComplete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier.padding(16.dp)
     ) {
         if (pastamon != null) {
-            // Sprite (center-left) - back view
-            BattleAnimationContainer(
-                animationType = currentAnimation,
-                onAnimationComplete = onAnimationComplete,
-                modifier = Modifier.align(Alignment.CenterStart)
-            ) {
-                PastamonSprite(
-                    pastamon = pastamon,
-                    isBackSprite = true,
-                    modifier = Modifier.size(140.dp)
+            // Sprite (center-left) - back view, with move-type effect overlaid.
+            Box(modifier = Modifier.align(Alignment.CenterStart)) {
+                BattleAnimationContainer(
+                    animationType = currentAnimation,
+                    onAnimationComplete = onAnimationComplete
+                ) {
+                    PastamonSprite(
+                        pastamon = pastamon,
+                        isBackSprite = true,
+                        modifier = Modifier.size(140.dp)
+                    )
+                }
+                MoveEffectOverlay(
+                    moveType = moveFx,
+                    onAnimationEnd = onMoveFxComplete,
+                    modifier = Modifier.matchParentSize()
                 )
             }
 
@@ -379,6 +455,26 @@ private fun PlayerPastamonSection(
                     .width(220.dp)
             )
         }
+    }
+}
+
+/**
+ * Draws the type-themed move effect (fire, water, ice, ...) over the target
+ * sprite while a move is resolving. Renders nothing when no move is active.
+ */
+@Composable
+private fun MoveEffectOverlay(
+    moveType: PastamonType?,
+    onAnimationEnd: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (moveType != null) {
+        MoveAnimation(
+            moveType = moveType,
+            isPlaying = true,
+            onAnimationEnd = onAnimationEnd,
+            modifier = modifier
+        )
     }
 }
 
@@ -785,12 +881,18 @@ private fun ActionButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = color
         ),
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(12.dp),
+        // Trim the default horizontal padding so the longest label
+        // ("PASTAMON") fits the narrow 3-button wild-battle row.
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
@@ -1239,9 +1341,15 @@ private fun BattleScreenPreview() {
     MaterialTheme {
         BattleScreenContent(
             uiState = previewState,
-            currentAnimation = null,
+            playerAnim = null,
+            enemyAnim = null,
+            playerMoveFx = null,
+            enemyMoveFx = null,
             currentMessage = null,
-            onAnimationComplete = {},
+            onPlayerAnimComplete = {},
+            onEnemyAnimComplete = {},
+            onPlayerMoveFxComplete = {},
+            onEnemyMoveFxComplete = {},
             onMessageDismiss = {},
             onFightClick = {},
             onBagClick = {},

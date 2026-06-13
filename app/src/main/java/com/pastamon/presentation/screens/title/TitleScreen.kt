@@ -71,7 +71,7 @@ fun TitleScreen(
     var showOverwriteDialog by remember { mutableStateOf(false) }
 
     // Handle navigation events
-    LaunchedEffect(Unit) {
+    LaunchedEffect(viewModel) {
         viewModel.navigationEvent.collect { event ->
             when (event) {
                 is TitleNavigationEvent.NavigateToNewGame -> {

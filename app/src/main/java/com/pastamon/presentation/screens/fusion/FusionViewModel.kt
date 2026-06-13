@@ -14,6 +14,7 @@ import com.pastamon.domain.usecase.fusion.CalculateFusionResultUseCase
 import com.pastamon.domain.usecase.fusion.CheckFusionCompatibilityUseCase
 import com.pastamon.domain.usecase.fusion.PerformFusionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -60,9 +61,16 @@ class FusionViewModel @Inject constructor(
     private val fusionStorage = mutableListOf<FusionPair>()
     private val archivedPastamon = mutableMapOf<Long, PastamonInstance>()
 
+    private var fusionTimerJob: Job? = null
+
     init {
         loadInitialData()
         startFusionTimer()
+    }
+
+    override fun onCleared() {
+        fusionTimerJob?.cancel()
+        super.onCleared()
     }
 
     /**
@@ -97,7 +105,7 @@ class FusionViewModel @Inject constructor(
      * Starts a timer to update fusion progress.
      */
     private fun startFusionTimer() {
-        viewModelScope.launch {
+        fusionTimerJob = viewModelScope.launch {
             while (true) {
                 delay(1000) // Update every second
                 updateFusionStatus()

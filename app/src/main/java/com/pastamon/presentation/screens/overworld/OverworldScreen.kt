@@ -58,7 +58,7 @@ fun OverworldScreen(
     var dialogueIndex by remember { mutableIntStateOf(0) }
 
     // Handle events
-    LaunchedEffect(Unit) {
+    LaunchedEffect(viewModel) {
         viewModel.events.collectLatest { event ->
             when (event) {
                 is OverworldEvent.WildEncounter -> {

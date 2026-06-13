@@ -53,6 +53,9 @@ class BattleViewModel @Inject constructor(
     // message taps must not change phase mid-turn.
     private var isProcessingTurn = false
 
+    // Debounce flag: blocks duplicate move taps until the turn resolves.
+    private var moveJustSelected = false
+
     // Current battle state managed by ViewModel since BattleEngine is stateless
     private var currentBattleState: BattleEngine.BattleState? = null
 
@@ -126,10 +129,13 @@ class BattleViewModel @Inject constructor(
     }
 
     fun onMoveSelected(moveId: String) {
+        // Debounce: ignore taps while a turn is already resolving.
+        if (isProcessingTurn || moveJustSelected) return
         val state = currentBattleState ?: return
         val playerPastamon = state.playerSide.activePastamon ?: return
         val move = playerPastamon.moves.find { it.id == moveId } ?: return
 
+        moveJustSelected = true
         viewModelScope.launch {
             _uiState.update { it.copy(showMoveSelector = false, currentPhase = BattlePhase.ANIMATING) }
             isProcessingTurn = true
@@ -148,6 +154,7 @@ class BattleViewModel @Inject constructor(
                 }
             } finally {
                 isProcessingTurn = false
+                moveJustSelected = false
             }
         }
     }
@@ -392,17 +399,118 @@ class BattleViewModel @Inject constructor(
         }
     }
 
-    // Helper function to process engine events and show messages
+    /**
+     * Replays the engine's turn log, interleaving each message with the
+     * matching animation so every move plays its own type-themed effect, the
+     * attacker lunges, the target recoils, and faints/heals are shown. Timing
+     * lives here (the engine is stateless and the screen's animations are
+     * self-terminating), so each step waits long enough for its animation to
+     * land before the next message appears.
+     */
     private suspend fun processEngineEvents(events: List<BattleEngine.BattleLogEntry>) {
-        events.forEach { entry ->
+        // A critical-hit entry precedes the damage entry it belongs to; remember
+        // it so the single recoil animation can be escalated rather than firing
+        // a separate shake for the crit and then the damage.
+        var pendingCritical = false
+
+        for (entry in events) {
             when (entry.type) {
-                BattleEngine.LogType.SUPER_EFFECTIVE -> showMessage("It's super effective!")
-                BattleEngine.LogType.NOT_EFFECTIVE -> showMessage("It's not very effective...")
-                BattleEngine.LogType.FAINT -> showMessage(entry.message)
-                BattleEngine.LogType.CRITICAL -> showMessage("A critical hit!")
-                else -> showMessage(entry.message)
+                BattleEngine.LogType.MOVE_USED -> {
+                    showMessage(entry.message)
+                    val move = entry.move
+                    if (move != null) {
+                        _events.emit(
+                            BattleUiEvent.MoveUsed(
+                                moveType = move.type,
+                                category = move.category,
+                                byPlayer = entry.sourceIsPlayer ?: true
+                            )
+                        )
+                        delay(moveAnimationDelay(move.category))
+                    } else {
+                        delay(MESSAGE_DELAY_MS)
+                    }
+                }
+
+                BattleEngine.LogType.CRITICAL -> {
+                    pendingCritical = true
+                    showMessage("A critical hit!")
+                    delay(SHORT_DELAY_MS)
+                }
+
+                BattleEngine.LogType.SUPER_EFFECTIVE -> {
+                    showMessage("It's super effective!")
+                    delay(SHORT_DELAY_MS)
+                }
+
+                BattleEngine.LogType.NOT_EFFECTIVE -> {
+                    showMessage("It's not very effective...")
+                    delay(SHORT_DELAY_MS)
+                }
+
+                BattleEngine.LogType.DAMAGE -> {
+                    entry.targetIsPlayer?.let { onPlayer ->
+                        _events.emit(BattleUiEvent.Hit(onPlayer = onPlayer, critical = pendingCritical))
+                    }
+                    pendingCritical = false
+                    showMessage(entry.message)
+                    delay(HIT_DELAY_MS)
+                }
+
+                BattleEngine.LogType.FAINT -> {
+                    entry.targetIsPlayer?.let { onPlayer ->
+                        _events.emit(BattleUiEvent.Fainted(onPlayer = onPlayer))
+                    }
+                    showMessage(entry.message)
+                    delay(FAINT_DELAY_MS)
+                }
+
+                BattleEngine.LogType.HEALING -> {
+                    _events.emit(
+                        BattleUiEvent.StatusFx(
+                            onPlayer = entry.targetIsPlayer ?: true,
+                            kind = StatusFxKind.HEAL
+                        )
+                    )
+                    showMessage(entry.message)
+                    delay(STATUS_DELAY_MS)
+                }
+
+                BattleEngine.LogType.STATUS -> {
+                    statusFxFor(entry)?.let { _events.emit(it) }
+                    showMessage(entry.message)
+                    delay(STATUS_DELAY_MS)
+                }
+
+                else -> {
+                    showMessage(entry.message)
+                    delay(MESSAGE_DELAY_MS)
+                }
             }
-            delay(1000) // Message display time
+        }
+    }
+
+    /**
+     * Maps a STATUS log entry to its status animation. Stat changes and sauce
+     * coats are recognised from the message the engine produced.
+     */
+    private fun statusFxFor(entry: BattleEngine.BattleLogEntry): BattleUiEvent.StatusFx? {
+        val onPlayer = entry.targetIsPlayer ?: return null
+        val kind = when {
+            entry.message.contains("rose") -> StatusFxKind.STAT_RAISE
+            entry.message.contains("fell") -> StatusFxKind.STAT_LOWER
+            entry.message.contains("coated") -> StatusFxKind.SAUCE
+            else -> return null
+        }
+        return BattleUiEvent.StatusFx(onPlayer = onPlayer, kind = kind)
+    }
+
+    /** How long to hold a move's animation before showing the next message. */
+    private fun moveAnimationDelay(category: MoveCategory): Long {
+        return when (category) {
+            MoveCategory.PHYSICAL -> 700
+            MoveCategory.SPECIAL -> 750
+            MoveCategory.STATUS -> 650
         }
     }
 
@@ -478,7 +586,7 @@ class BattleViewModel @Inject constructor(
             level = level,
             currentHp = currentHp,
             maxHp = maxHp,
-            hpPercent = currentHp.toFloat() / maxHp,
+            hpPercent = if (maxHp > 0) currentHp.toFloat() / maxHp else 0f,
             types = species.types,
             statusEffect = statusState?.effect,
             sauceCoat = activeSauce?.let { sauce ->
@@ -500,12 +608,60 @@ class BattleViewModel @Inject constructor(
             maxPp = pp
         )
     }
+
+    private companion object {
+        // Pacing for the turn replay. Tuned so each animation lands before its
+        // follow-up message appears, while keeping the overall turn snappy.
+        const val MESSAGE_DELAY_MS = 800L
+        const val SHORT_DELAY_MS = 500L
+        const val HIT_DELAY_MS = 650L
+        const val FAINT_DELAY_MS = 1100L
+        const val STATUS_DELAY_MS = 700L
+    }
 }
 
 sealed class BattleUiEvent {
     data object BowlShake : BattleUiEvent()
     data class BattleComplete(val result: BattleResult) : BattleUiEvent()
-    data class ShowAnimation(val type: String) : BattleUiEvent()
+
+    /**
+     * A move was used. Drives the attacker's lunge/cast animation and the
+     * move-type effect overlay (fire, water, ice, ...) over the target.
+     */
+    data class MoveUsed(
+        val moveType: PastamonType,
+        val category: MoveCategory,
+        val byPlayer: Boolean
+    ) : BattleUiEvent()
+
+    /**
+     * A Pastamon was struck. Drives the recoil shake + hit flash, escalated
+     * for critical hits.
+     */
+    data class Hit(
+        val onPlayer: Boolean,
+        val critical: Boolean
+    ) : BattleUiEvent()
+
+    /**
+     * A Pastamon fainted. Drives the fall-and-fade animation.
+     */
+    data class Fainted(val onPlayer: Boolean) : BattleUiEvent()
+
+    /**
+     * A non-damaging status effect resolved (heal, stat change, sauce coat).
+     */
+    data class StatusFx(
+        val onPlayer: Boolean,
+        val kind: StatusFxKind
+    ) : BattleUiEvent()
+}
+
+/**
+ * Visual flavour of a [BattleUiEvent.StatusFx].
+ */
+enum class StatusFxKind {
+    HEAL, STAT_RAISE, STAT_LOWER, SAUCE
 }
 
 data class BattlePastamonUi(
