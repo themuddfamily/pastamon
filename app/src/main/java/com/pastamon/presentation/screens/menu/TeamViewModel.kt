@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
 /**
@@ -64,16 +65,19 @@ class TeamViewModel @Inject constructor(
         val newOrder = pendingOrder ?: return
 
         safeLaunch {
-            // Get the IDs in new order
-            val ids = newOrder.map { it.id }
+            val original = pastamonRepository.getParty().first().toMutableList()
+            val newIds = newOrder.map { it.id }
 
-            // Swap positions in pairs to achieve the new order
-            for (i in ids.indices) {
-                val currentPosition = _uiState.value.partyMembers.indexOfFirst { it.id == ids[i] }
-                if (currentPosition != i && currentPosition >= 0) {
-                    val otherId = _uiState.value.partyMembers.getOrNull(i)?.id
-                    if (otherId != null) {
-                        pastamonRepository.swapPartyPositions(ids[i], otherId)
+            for (i in newIds.indices) {
+                val currentIdAtI = original.getOrNull(i)?.id ?: continue
+                if (currentIdAtI != newIds[i]) {
+                    pastamonRepository.swapPartyPositions(newIds[i], currentIdAtI)
+                    // Reflect the swap locally so subsequent comparisons are correct
+                    val targetIndex = original.indexOfFirst { it.id == newIds[i] }
+                    if (targetIndex >= 0) {
+                        val tmp = original[i]
+                        original[i] = original[targetIndex]
+                        original[targetIndex] = tmp
                     }
                 }
             }
