@@ -56,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -482,7 +483,7 @@ private fun TimingMinigame(
     onTap: () -> Unit
 ) {
     var showScorePopup by remember { mutableStateOf(false) }
-    var displayedScore by remember { mutableStateOf(0) }
+    var displayedScore by remember { mutableIntStateOf(0) }
 
     // Show score popup when lastScore changes
     LaunchedEffect(lastScore, tapsRemaining) {

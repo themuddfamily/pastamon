@@ -15,7 +15,7 @@
     <string name="battle_run">Run</string>
     <string name="battle_catch">Catch</string>
     <string name="battle_super_effective">It\'s super effective!</string>
-    <string name="battle_not_effective">It\'s not very effective...</string>
+    <string name="battle_not_effective">It\'s not very effective&#8230;</string>
 
     <!-- Stats -->
     <string name="stat_hp">HP</string>

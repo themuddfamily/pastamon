@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.pastamon.domain.model.pastamon.PastamonStats
 import com.pastamon.domain.model.pastamon.PastamonType
 import com.pastamon.presentation.theme.TypeColors
+import java.util.Locale
 
 /**
  * A card displaying a Pastamon with sprite, name, types, and optional stats.
@@ -240,7 +241,7 @@ fun PastadexGridCard(
         ) {
             // Number
             Text(
-                text = "#${String.format("%03d", speciesId)}",
+                text = "#${String.format(Locale.US, "%03d", speciesId)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 10.sp
@@ -379,7 +380,7 @@ fun PastadexListItem(
         ) {
             // Number
             Text(
-                text = "#${String.format("%03d", speciesId)}",
+                text = "#${String.format(Locale.US, "%03d", speciesId)}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.width(48.dp)

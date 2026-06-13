@@ -327,7 +327,7 @@ fun SpriteSection(
 
         // Pastadex number
         Text(
-            text = "#${String.format("%03d", species.id)}",
+            text = "#${String.format(Locale.US, "%03d", species.id)}",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),

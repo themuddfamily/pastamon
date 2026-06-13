@@ -5,6 +5,7 @@ import com.pastamon.domain.model.pastamon.PastamonType
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Calendar
+import java.util.Locale
 
 /**
  * Tracks real-world time to determine meal periods and their effects.
@@ -161,7 +162,7 @@ class TimeOfDaySystem {
         val hour = getCurrentHour()
         val minute = Calendar.getInstance().get(Calendar.MINUTE)
         val period = getCurrentMealPeriod()
-        return String.format("%02d:%02d - %s", hour, minute, period.displayName())
+        return String.format(Locale.US, "%02d:%02d - %s", hour, minute, period.displayName())
     }
 
     /**

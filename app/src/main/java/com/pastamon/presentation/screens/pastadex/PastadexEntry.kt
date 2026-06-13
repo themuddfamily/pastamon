@@ -1,6 +1,7 @@
 package com.pastamon.presentation.screens.pastadex
 
 import com.pastamon.domain.model.pastamon.PastamonType
+import java.util.Locale
 
 /**
  * UI model representing a Pastadex entry for display in the list.
@@ -26,7 +27,7 @@ data class PastadexEntry(
      * Display number formatted as 3 digits (e.g., "001", "042", "108")
      */
     val formattedNumber: String
-        get() = String.format("%03d", speciesId)
+        get() = String.format(Locale.US, "%03d", speciesId)
 
     /**
      * The display name - shows "???" if not seen

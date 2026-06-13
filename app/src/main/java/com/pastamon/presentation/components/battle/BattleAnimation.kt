@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -170,7 +171,7 @@ private fun DamageAnimation(content: @Composable () -> Unit) {
         label = "shake"
     )
 
-    var flashAlpha by remember { mutableStateOf(0f) }
+    var flashAlpha by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(Unit) {
         repeat(3) {
@@ -212,7 +213,7 @@ private fun CriticalHitAnimation(content: @Composable () -> Unit) {
         label = "crit_shake_offset"
     )
 
-    var flashAlpha by remember { mutableStateOf(0f) }
+    var flashAlpha by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(Unit) {
         flashAlpha = 0.8f

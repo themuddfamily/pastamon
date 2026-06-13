@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -91,7 +92,7 @@ class MenuViewModel @Inject constructor(
     private fun formatPlayTime(seconds: Long): String {
         val hours = seconds / 3600
         val minutes = (seconds % 3600) / 60
-        return String.format("%d:%02d", hours, minutes)
+        return String.format(Locale.US, "%d:%02d", hours, minutes)
     }
 }
 

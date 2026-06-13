@@ -18,7 +18,7 @@ fun DialogueScreen(
     dialogue: DialogueData,
     onComplete: () -> Unit
 ) {
-    var currentLineIndex by remember { mutableStateOf(0) }
+    var currentLineIndex by remember { mutableIntStateOf(0) }
     var displayedText by remember { mutableStateOf("") }
     var isTextComplete by remember { mutableStateOf(false) }
 
