@@ -288,8 +288,8 @@ class CheckMealComboUseCase @Inject constructor() {
      */
     private fun checkRegionalPlate(party: List<PartyMemberData>): Boolean {
         if (party.size < 3) return false
-        val regions = party.map { it.region }.filter { it.isNotEmpty() }
-        return regions.isNotEmpty() && regions.all { it == regions.first() }
+        val firstRegion = party.first().region
+        return firstRegion.isNotEmpty() && party.all { it.region == firstRegion }
     }
 
     /**
