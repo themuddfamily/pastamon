@@ -84,4 +84,7 @@ abstract class InventoryDao {
 
     @Query("DELETE FROM inventory WHERE quantity <= 0")
     abstract suspend fun deleteEmptyItems()
+
+    @Query("DELETE FROM inventory")
+    abstract suspend fun deleteAll()
 }

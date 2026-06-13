@@ -239,6 +239,12 @@ class NewGameViewModel @Inject constructor(
                     lastFreshnessUpdate = System.currentTimeMillis()
                 )
 
+                // Clear any leftover data from a previous save so New Game
+                // starts clean (the player row is replaced by id; Pastamon and
+                // inventory rows would otherwise accumulate across saves).
+                pastamonDao.deleteAll()
+                inventoryDao.deleteAll()
+
                 // Save to database
                 playerDao.insert(playerEntity)
                 pastamonDao.insert(starterEntity)

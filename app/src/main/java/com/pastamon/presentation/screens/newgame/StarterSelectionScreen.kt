@@ -149,6 +149,20 @@ fun StarterSelectionScreen(
         showStarters = true
     }
 
+    // Navigate to the overworld only AFTER the save has been written. Calling
+    // createNewGame() and navigating inline would pop this back-stack entry,
+    // destroying the ViewModel and cancelling the in-flight database writes
+    // before the starter is persisted.
+    LaunchedEffect(Unit) {
+        viewModel.navigationEvent.collect { event ->
+            if (event is NewGameNavigationEvent.NavigateToOverworld) {
+                navController.navigate(Screen.Overworld.route) {
+                    popUpTo(Screen.Title.route) { inclusive = true }
+                }
+            }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -212,11 +226,9 @@ fun StarterSelectionScreen(
                         if (dialogueIndex < rivalDialogues.lastIndex) {
                             dialogueIndex++
                         } else {
-                            // Navigate to overworld after rival dialogue
+                            // Persist the save; navigation happens in the
+                            // navigationEvent collector once writes complete.
                             viewModel.createNewGame()
-                            navController.navigate(Screen.Overworld.route) {
-                                popUpTo(Screen.Title.route) { inclusive = true }
-                            }
                         }
                     }
                 )

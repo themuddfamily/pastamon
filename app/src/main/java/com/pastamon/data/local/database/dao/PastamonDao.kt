@@ -44,4 +44,7 @@ interface PastamonDao {
 
     @Query("UPDATE pastamon SET freshness = :freshness, lastFreshnessUpdate = :lastUpdate WHERE id = :id")
     suspend fun updateFreshness(id: Long, freshness: Float, lastUpdate: Long)
+
+    @Query("DELETE FROM pastamon")
+    suspend fun deleteAll()
 }
