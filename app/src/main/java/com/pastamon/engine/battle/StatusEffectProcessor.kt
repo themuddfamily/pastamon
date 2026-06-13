@@ -249,7 +249,7 @@ object StatusEffectProcessor {
             }
             StatusEffect.CONFUSED -> {
                 // Check if confusion ends
-                if (status.turnsActive > status.additionalData) {
+                if (status.turnsActive >= status.additionalData) {
                     TurnStartResult(
                         canAct = true,
                         message = "The Pastamon snapped out of confusion!",
