@@ -35,11 +35,11 @@ class GamePreferences @Inject constructor(
     var hasSaveFile: Boolean
         get() = prefs.getBoolean("has_save", false)
         @Suppress("ApplySharedPref")
-        set(value) { prefs.edit().putBoolean("has_save", value).commit() }
+        set(value) = prefs.edit(commit = true) { putBoolean("has_save", value) }
 
     // Save-integrity critical: paired with hasSaveFile to identify the active save.
     var lastPlayedTime: Long
         get() = prefs.getLong("last_played", 0L)
         @Suppress("ApplySharedPref")
-        set(value) { prefs.edit().putLong("last_played", value).commit() }
+        set(value) = prefs.edit(commit = true) { putLong("last_played", value) }
 }
