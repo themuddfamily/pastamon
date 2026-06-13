@@ -1116,7 +1116,7 @@ class BattleEngine(
         }
 
         // Force draw if max turns exceeded
-        return currentState.copy(battleResult = BattleResult.Draw)
+        return if (currentState.isOver) currentState else currentState.copy(battleResult = BattleResult.Draw)
     }
 
     /**
