@@ -90,7 +90,7 @@ class EvolvePastamonUseCase @Inject constructor(
         val newMaxHp = newStats.hp
         // Heal the HP difference (evolution heals the HP gained)
         val hpDifference = newMaxHp - oldStats.hp
-        val newCurrentHp = (pastamon.currentHp + hpDifference).coerceAtMost(newMaxHp)
+        val newCurrentHp = (pastamon.currentHp + hpDifference).coerceIn(0, newMaxHp)
 
         // Find new moves that can be learned at current level
         val newMoves = getNewMovesForEvolution(
