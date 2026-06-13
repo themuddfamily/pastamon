@@ -171,15 +171,23 @@ class BattleEngine(
 
     /**
      * Entry in the battle log.
+     *
+     * The optional [sourceIsPlayer]/[targetIsPlayer]/[move] fields carry the
+     * structured context the UI needs to drive per-move animations (which side
+     * acted, which side was affected, and the move that was used). They are
+     * null for purely informational entries that have no visual target.
      */
     data class BattleLogEntry(
         val turnNumber: Int,
         val message: String,
-        val type: LogType = LogType.INFO
+        val type: LogType = LogType.INFO,
+        val sourceIsPlayer: Boolean? = null,
+        val targetIsPlayer: Boolean? = null,
+        val move: Move? = null
     )
 
     enum class LogType {
-        INFO, DAMAGE, HEALING, STATUS, ABILITY, CRITICAL, SUPER_EFFECTIVE, NOT_EFFECTIVE, FAINT, SWITCH
+        INFO, MOVE_USED, DAMAGE, HEALING, STATUS, ABILITY, CRITICAL, SUPER_EFFECTIVE, NOT_EFFECTIVE, FAINT, SWITCH
     }
 
     /**
@@ -442,14 +450,28 @@ class BattleEngine(
                 random
             )
             if (hitsSelf) {
-                events.add(BattleLogEntry(state.turnNumber, "${attacker.species.name} hit itself in confusion!", LogType.STATUS))
+                events.add(BattleLogEntry(state.turnNumber, "${attacker.species.name} hit itself in confusion!", LogType.DAMAGE, targetIsPlayer = isPlayer))
                 updatedAttacker = updatedAttacker.applyDamage(selfDamage)
                 currentState = updatePastamon(currentState, isPlayer, updatedAttacker)
                 return TurnResult(currentState, events)
             }
         }
 
-        events.add(BattleLogEntry(state.turnNumber, "${attacker.species.name} used ${move.name}!", LogType.INFO))
+        events.add(BattleLogEntry(
+            state.turnNumber,
+            "${attacker.species.name} used ${move.name}!",
+            LogType.MOVE_USED,
+            sourceIsPlayer = isPlayer,
+            targetIsPlayer = !isPlayer,
+            move = move
+        ))
+
+        // Decrement PP for the chosen move (clamped at 0).
+        val currentPp = updatedAttacker.movePpRemaining[move.id] ?: move.pp
+        val newPp = (currentPp - 1).coerceAtLeast(0)
+        updatedAttacker = updatedAttacker.copy(
+            movePpRemaining = updatedAttacker.movePpRemaining + (move.id to newPp)
+        )
 
         // Accuracy check
         val sauceAccuracy = SauceSystem.getStatModifiers(attacker.activeSauce).accuracyMultiplier
@@ -463,10 +485,12 @@ class BattleEngine(
 
         if (!hits) {
             events.add(BattleLogEntry(state.turnNumber, "The attack missed!", LogType.INFO))
+            currentState = updatePastamon(currentState, isPlayer, updatedAttacker)
             return TurnResult(currentState, events)
         }
 
         var updatedDefender = defender
+        var damageDealtThisHit = 0
 
         // Calculate damage for damaging moves
         if (move.isDamaging) {
@@ -525,16 +549,17 @@ class BattleEngine(
 
             // Apply damage
             updatedDefender = updatedDefender.applyDamage(finalDamage)
+            damageDealtThisHit = finalDamage
 
             // Log damage events
             if (damageResult.isCritical) {
-                events.add(BattleLogEntry(state.turnNumber, "A critical hit!", LogType.CRITICAL))
+                events.add(BattleLogEntry(state.turnNumber, "A critical hit!", LogType.CRITICAL, targetIsPlayer = !isPlayer))
             }
             if (damageResult.effectivenessDescription.isNotEmpty()) {
                 val logType = if (damageResult.typeEffectiveness >= 2.0f) LogType.SUPER_EFFECTIVE else LogType.NOT_EFFECTIVE
-                events.add(BattleLogEntry(state.turnNumber, damageResult.effectivenessDescription, logType))
+                events.add(BattleLogEntry(state.turnNumber, damageResult.effectivenessDescription, logType, targetIsPlayer = !isPlayer))
             }
-            events.add(BattleLogEntry(state.turnNumber, "${defender.species.name} took $finalDamage damage!", LogType.DAMAGE))
+            events.add(BattleLogEntry(state.turnNumber, "${defender.species.name} took $finalDamage damage!", LogType.DAMAGE, targetIsPlayer = !isPlayer))
 
             // Check for fire thaw
             if (StatusEffectProcessor.checkFireThaw(defender.statusState, move.type)) {
@@ -575,7 +600,7 @@ class BattleEngine(
 
         // Process move effects
         for (effect in move.effects) {
-            val effectResult = processMoveEffect(effect, updatedAttacker, updatedDefender, currentState, events)
+            val effectResult = processMoveEffect(effect, updatedAttacker, updatedDefender, currentState, events, isPlayer, damageDealtThisHit)
             updatedAttacker = effectResult.first
             updatedDefender = effectResult.second
             currentState = effectResult.third
@@ -603,7 +628,7 @@ class BattleEngine(
 
         // Check for fainting
         if (updatedDefender.isFainted) {
-            events.add(BattleLogEntry(state.turnNumber, "${updatedDefender.species.name} fainted!", LogType.FAINT))
+            events.add(BattleLogEntry(state.turnNumber, "${updatedDefender.species.name} fainted!", LogType.FAINT, targetIsPlayer = !isPlayer))
         }
 
         return TurnResult(currentState, events)
@@ -611,13 +636,18 @@ class BattleEngine(
 
     /**
      * Processes a single move effect.
+     *
+     * [attackerIsPlayer] identifies which side is using the move so effect
+     * entries can be tagged with the affected side for the UI's animations.
      */
     private fun processMoveEffect(
         effect: MoveEffect,
         attacker: BattlePastamon,
         defender: BattlePastamon,
         state: BattleState,
-        events: MutableList<BattleLogEntry>
+        events: MutableList<BattleLogEntry>,
+        attackerIsPlayer: Boolean,
+        damageDealt: Int = 0
     ): Triple<BattlePastamon, BattlePastamon, BattleState> {
         var updatedAttacker = attacker
         var updatedDefender = defender
@@ -631,8 +661,14 @@ class BattleEngine(
                     updatedDefender
                 }
                 val newTarget = target.applyStatChange(effect.stat, effect.stages)
+                val targetIsSelf = effect.target == com.pastamon.domain.model.battle.Target.SELF
                 val changeText = if (effect.stages > 0) "rose" else "fell"
-                events.add(BattleLogEntry(state.turnNumber, "${target.species.name}'s ${effect.stat.name} $changeText!", LogType.STATUS))
+                events.add(BattleLogEntry(
+                    state.turnNumber,
+                    "${target.species.name}'s ${effect.stat.name} $changeText!",
+                    LogType.STATUS,
+                    targetIsPlayer = if (targetIsSelf) attackerIsPlayer else !attackerIsPlayer
+                ))
 
                 if (effect.target == com.pastamon.domain.model.battle.Target.SELF) {
                     updatedAttacker = newTarget
@@ -645,30 +681,30 @@ class BattleEngine(
                     if (StatusEffectProcessor.canApplyStatus(effect.status, defender.statusState, defender.types)) {
                         val newStatus = StatusEffectProcessor.createStatusState(effect.status, random)
                         updatedDefender = updatedDefender.copy(statusState = newStatus)
-                        events.add(BattleLogEntry(state.turnNumber, "${defender.species.name} was ${effect.status.name.lowercase()}!", LogType.STATUS))
+                        events.add(BattleLogEntry(state.turnNumber, "${defender.species.name} was ${effect.status.name.lowercase()}!", LogType.STATUS, targetIsPlayer = !attackerIsPlayer))
                     }
                 }
             }
             is MoveEffect.Healing -> {
                 val healAmount = (attacker.maxHp * effect.percentage).toInt()
                 updatedAttacker = updatedAttacker.heal(healAmount)
-                events.add(BattleLogEntry(state.turnNumber, "${attacker.species.name} restored HP!", LogType.HEALING))
+                events.add(BattleLogEntry(state.turnNumber, "${attacker.species.name} restored HP!", LogType.HEALING, targetIsPlayer = attackerIsPlayer))
             }
             is MoveEffect.SauceApply -> {
                 val newSauce = SauceSystem.applySauce(effect.sauce, defender.activeSauce, appliedByOpponent = true)
                 updatedDefender = updatedDefender.copy(activeSauce = newSauce)
-                events.add(BattleLogEntry(state.turnNumber, "${defender.species.name} was coated in ${effect.sauce.name.lowercase()} sauce!", LogType.STATUS))
+                events.add(BattleLogEntry(state.turnNumber, "${defender.species.name} was coated in ${effect.sauce.name.lowercase()} sauce!", LogType.STATUS, targetIsPlayer = !attackerIsPlayer))
             }
             is MoveEffect.Recoil -> {
                 val recoilDamage = (attacker.maxHp * effect.percentage).toInt().coerceAtLeast(1)
                 updatedAttacker = updatedAttacker.applyDamage(recoilDamage)
-                events.add(BattleLogEntry(state.turnNumber, "${attacker.species.name} took recoil damage!", LogType.DAMAGE))
+                events.add(BattleLogEntry(state.turnNumber, "${attacker.species.name} took recoil damage!", LogType.DAMAGE, targetIsPlayer = attackerIsPlayer))
             }
             is MoveEffect.Drain -> {
-                // Drain is typically applied after damage calculation
-                val drainAmount = (defender.currentHp * effect.percentage).toInt().coerceAtLeast(1)
+                // Drain heals based on the damage just dealt by this hit.
+                val drainAmount = (damageDealt * effect.percentage).toInt().coerceAtLeast(1)
                 updatedAttacker = updatedAttacker.heal(drainAmount)
-                events.add(BattleLogEntry(state.turnNumber, "${attacker.species.name} drained energy!", LogType.HEALING))
+                events.add(BattleLogEntry(state.turnNumber, "${attacker.species.name} drained energy!", LogType.HEALING, targetIsPlayer = attackerIsPlayer))
             }
             is MoveEffect.TemperatureChange -> {
                 val newTemp = updatedState.temperature.withTemperatureChange(effect.amount)
@@ -716,6 +752,10 @@ class BattleEngine(
         // Log the switch
         if (oldPastamon != null) {
             events.add(BattleLogEntry(state.turnNumber, "${oldPastamon.species.name} was withdrawn!", LogType.SWITCH))
+            // Reset temperature faint counter so it doesn't resume when this Pastamon re-enters.
+            currentState = currentState.copy(
+                temperature = TemperatureSystem.resetFaintCounter(oldPastamon.id, currentState.temperature)
+            )
         }
         events.add(BattleLogEntry(state.turnNumber, "${newPastamon.species.name} was sent out!", LogType.SWITCH))
 
@@ -899,6 +939,12 @@ class BattleEngine(
                     events.add(BattleLogEntry(state.turnNumber, tempResult.message, LogType.DAMAGE))
                 }
             }
+            if (tempResult.shouldFaint && !pastamon.isFainted) {
+                pastamon = pastamon.copy(currentHp = 0)
+                if (tempResult.message != null && tempResult.damage == 0) {
+                    events.add(BattleLogEntry(state.turnNumber, tempResult.message, LogType.DAMAGE))
+                }
+            }
             currentState = currentState.copy(temperature = tempResult.updatedTemperature)
 
             // Process ability end-of-turn effects (like Leftovers)
@@ -924,7 +970,7 @@ class BattleEngine(
 
             // Check for fainting from end-of-turn damage
             if (pastamon.isFainted) {
-                events.add(BattleLogEntry(state.turnNumber, "${pastamon.species.name} fainted!", LogType.FAINT))
+                events.add(BattleLogEntry(state.turnNumber, "${pastamon.species.name} fainted!", LogType.FAINT, targetIsPlayer = isPlayer))
             }
         }
 

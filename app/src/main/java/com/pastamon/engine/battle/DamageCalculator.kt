@@ -301,6 +301,7 @@ object DamageCalculator {
             3 -> 1.0f / 3.0f
             else -> 1.0f / 2.0f
         }
+        // nextFloat() returns uniform [0, 1); `< critChance` yields exactly the documented probability.
         return random.nextFloat() < critChance
     }
 
