@@ -82,8 +82,8 @@ data class BattlePastamon(
         // Apply sauce modifiers
         currentSauce?.let { sauce ->
             multiplier *= when (stat) {
-                Stat.ATTACK -> if (sauce.type == SauceType.BOLOGNESE) sauce.getOffensiveMultiplier() else 1f
-                Stat.SPECIAL_ATTACK -> if (sauce.type == SauceType.VODKA) sauce.getOffensiveMultiplier() else 1f
+                Stat.ATTACK -> 1f
+                Stat.SPECIAL_ATTACK -> 1f
                 Stat.DEFENSE, Stat.SPECIAL_DEFENSE -> sauce.getDefensiveMultiplier()
                 Stat.SPEED -> sauce.getSpeedMultiplier()
                 Stat.ACCURACY -> sauce.getAccuracyMultiplier()
