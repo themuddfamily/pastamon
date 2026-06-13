@@ -61,7 +61,8 @@ class PlayerRepositoryImpl @Inject constructor(
 
     override suspend fun updatePlayTime(time: Long) {
         val player = playerDao.getPlayer() ?: return
-        playerDao.updatePlayTime(player.id, time, System.currentTimeMillis())
+        // Callers pass seconds; the column stores milliseconds (matches toDomain/toEntity).
+        playerDao.updatePlayTime(player.id, time * 1000, System.currentTimeMillis())
     }
 
     override suspend fun updateStoryProgress(progress: Int) {
