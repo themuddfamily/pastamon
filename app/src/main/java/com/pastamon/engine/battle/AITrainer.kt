@@ -131,7 +131,7 @@ object AITrainer {
         val currentIndex = opponentSide.activePastamonIndex
 
         var bestIndex: Int? = null
-        var bestScore = Float.MIN_VALUE
+        var bestScore = -Float.MAX_VALUE
 
         opponentSide.team.forEachIndexed { index, bp ->
             if (index != currentIndex && !bp.isFainted) {
