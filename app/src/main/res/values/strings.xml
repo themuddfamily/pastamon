@@ -1,59 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- UI copy lives in Compose / enum displayName fields; only the launcher
+         label is needed as an Android string resource. -->
     <string name="app_name">Pastamon</string>
-    <string name="tagline">Gotta Boil \'Em All!</string>
-
-    <!-- Menu -->
-    <string name="menu_new_game">New Game</string>
-    <string name="menu_continue">Continue</string>
-    <string name="menu_options">Options</string>
-
-    <!-- Battle -->
-    <string name="battle_fight">Fight</string>
-    <string name="battle_bag">Bag</string>
-    <string name="battle_pastamon">Pastamon</string>
-    <string name="battle_run">Run</string>
-    <string name="battle_catch">Catch</string>
-    <string name="battle_super_effective">It\'s super effective!</string>
-    <string name="battle_not_effective">It\'s not very effective&#8230;</string>
-
-    <!-- Stats -->
-    <string name="stat_hp">HP</string>
-    <string name="stat_attack">Attack</string>
-    <string name="stat_defense">Defense</string>
-    <string name="stat_speed">Speed</string>
-    <string name="stat_special">Special</string>
-
-    <!-- Types (all 17) -->
-    <string name="type_wheat">Wheat</string>
-    <string name="type_cheese">Cheese</string>
-    <string name="type_meat">Meat</string>
-    <string name="type_tomato">Tomato</string>
-    <string name="type_cream">Cream</string>
-    <string name="type_herb">Herb</string>
-    <string name="type_vegetable">Vegetable</string>
-    <string name="type_egg">Egg</string>
-    <string name="type_potato">Potato</string>
-    <string name="type_fire">Fire</string>
-    <string name="type_ice">Ice</string>
-    <string name="type_electric">Electric</string>
-    <string name="type_dark">Dark</string>
-    <string name="type_light">Light</string>
-    <string name="type_psychic">Psychic</string>
-    <string name="type_steel">Steel</string>
-    <string name="type_air">Air</string>
-
-    <!-- Freshness -->
-    <string name="freshness_al_dente">Al Dente</string>
-    <string name="freshness_fresh">Fresh</string>
-    <string name="freshness_slightly_stale">Slightly Stale</string>
-    <string name="freshness_stale">Stale</string>
-    <string name="freshness_expired">Expired</string>
-
-    <!-- Cooking -->
-    <string name="cooking_quality_failed">Failed</string>
-    <string name="cooking_quality_edible">Edible</string>
-    <string name="cooking_quality_good">Good</string>
-    <string name="cooking_quality_excellent">Excellent</string>
-    <string name="cooking_quality_masterpiece">Masterpiece!</string>
 </resources>

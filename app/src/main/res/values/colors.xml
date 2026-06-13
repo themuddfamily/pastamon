@@ -1,31 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Only the colors referenced from themes.xml are kept here; the app's
+         palette lives in Compose (presentation/theme/Color.kt). -->
     <color name="primary">#D4A574</color>
-    <color name="primary_variant">#B8956A</color>
-    <color name="secondary">#E53935</color>
     <color name="background">#FFF8E7</color>
-    <color name="surface">#F5E6D3</color>
-    <color name="error">#FF5722</color>
-    <color name="on_primary">#FFFFFF</color>
-    <color name="on_secondary">#FFFFFF</color>
-    <color name="on_background">#1C1B1F</color>
-
-    <!-- Type colors -->
-    <color name="type_wheat">#D4A574</color>
-    <color name="type_cheese">#FFD54F</color>
-    <color name="type_meat">#8D6E63</color>
-    <color name="type_tomato">#F44336</color>
-    <color name="type_cream">#FFF9C4</color>
-    <color name="type_herb">#66BB6A</color>
-    <color name="type_vegetable">#8BC34A</color>
-    <color name="type_egg">#FFF59D</color>
-    <color name="type_potato">#A1887F</color>
-    <color name="type_fire">#FF5722</color>
-    <color name="type_ice">#4FC3F7</color>
-    <color name="type_electric">#FFEB3B</color>
-    <color name="type_dark">#424242</color>
-    <color name="type_light">#FFFDE7</color>
-    <color name="type_psychic">#AB47BC</color>
-    <color name="type_steel">#78909C</color>
-    <color name="type_air">#B3E5FC</color>
 </resources>
