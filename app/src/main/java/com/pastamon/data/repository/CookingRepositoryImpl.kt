@@ -1,6 +1,7 @@
 package com.pastamon.data.repository
 
 import com.google.gson.Gson
+import com.pastamon.data.datasource.RecipeDataSource
 import com.pastamon.data.local.database.dao.InventoryDao
 import com.pastamon.data.local.database.dao.LunchBoxDao
 import com.pastamon.data.local.database.dao.RecipeDao
@@ -11,8 +12,6 @@ import com.pastamon.domain.model.cooking.Dish
 import com.pastamon.domain.model.cooking.DishEffect
 import com.pastamon.domain.model.cooking.DishQuality
 import com.pastamon.domain.model.cooking.Ingredient
-import com.pastamon.domain.model.cooking.IngredientCategory
-import com.pastamon.domain.model.cooking.Rarity
 import com.pastamon.domain.model.cooking.Recipe
 import com.pastamon.domain.model.cooking.SpecialDishEffect
 import com.pastamon.domain.repository.CookingRepository
@@ -32,66 +31,10 @@ class CookingRepositoryImpl @Inject constructor(
     private val gson: Gson
 ) : CookingRepository {
 
-    // Master recipe data (would normally come from a data source)
-    private val masterRecipes: Map<String, Recipe> = mapOf(
-        "spaghetti_pomodoro" to Recipe(
-            id = "spaghetti_pomodoro",
-            name = "Spaghetti Pomodoro",
-            basePasta = "spaghetti",
-            requiredIngredients = listOf("tomato_sauce", "garlic"),
-            optionalIngredients = listOf("basil", "parmesan"),
-            baseEffect = DishEffect(
-                freshnessRestore = 0.3f,
-                duration = 3
-            ),
-            description = "A classic Italian dish with fresh tomato sauce"
-        ),
-        "carbonara" to Recipe(
-            id = "carbonara",
-            name = "Spaghetti Carbonara",
-            basePasta = "spaghetti",
-            requiredIngredients = listOf("egg", "guanciale", "pecorino"),
-            optionalIngredients = listOf("black_pepper"),
-            baseEffect = DishEffect(
-                statBoosts = mapOf(Stat.ATTACK to 1.3f),
-                duration = 5
-            ),
-            description = "Creamy Roman pasta with egg and cured pork"
-        ),
-        "penne_arrabbiata" to Recipe(
-            id = "penne_arrabbiata",
-            name = "Penne Arrabbiata",
-            basePasta = "penne",
-            requiredIngredients = listOf("tomato_sauce", "chili"),
-            optionalIngredients = listOf("garlic", "parsley"),
-            baseEffect = DishEffect(
-                statBoosts = mapOf(Stat.SPEED to 1.3f),
-                specialEffect = SpecialDishEffect.FIRE_POWER,
-                duration = 5
-            ),
-            description = "Spicy penne that gives you a fiery boost"
-        )
-    )
-
-    // Master ingredient data
-    private val masterIngredients: Map<String, Ingredient> = mapOf(
-        "spaghetti" to Ingredient("spaghetti", "Spaghetti", IngredientCategory.PASTA, Rarity.COMMON, "Base pasta"),
-        "penne" to Ingredient("penne", "Penne", IngredientCategory.PASTA, Rarity.COMMON, "Tube pasta"),
-        "tomato_sauce" to Ingredient("tomato_sauce", "Tomato Sauce", IngredientCategory.SAUCE, Rarity.COMMON, "Healing boost"),
-        "garlic" to Ingredient("garlic", "Garlic", IngredientCategory.EXTRAS, Rarity.COMMON, "Flavor enhancer"),
-        "basil" to Ingredient("basil", "Fresh Basil", IngredientCategory.HERBS, Rarity.COMMON, "Freshness boost"),
-        "parmesan" to Ingredient("parmesan", "Parmesan", IngredientCategory.CHEESE, Rarity.UNCOMMON, "Defense boost"),
-        "egg" to Ingredient("egg", "Fresh Egg", IngredientCategory.PROTEIN, Rarity.COMMON, "Binding agent"),
-        "guanciale" to Ingredient("guanciale", "Guanciale", IngredientCategory.PROTEIN, Rarity.UNCOMMON, "Rich flavor"),
-        "pecorino" to Ingredient("pecorino", "Pecorino Romano", IngredientCategory.CHEESE, Rarity.UNCOMMON, "Sharp taste"),
-        "chili" to Ingredient("chili", "Chili Pepper", IngredientCategory.EXTRAS, Rarity.COMMON, "Speed boost"),
-        "black_pepper" to Ingredient("black_pepper", "Black Pepper", IngredientCategory.HERBS, Rarity.COMMON, "Spice")
-    )
-
     override fun getDiscoveredRecipes(): Flow<List<Recipe>> {
         return recipeDao.getAll().map { entities ->
             entities.mapNotNull { entity ->
-                masterRecipes[entity.id]
+                RecipeDataSource.getRecipe(entity.id)
             }
         }
     }
@@ -112,7 +55,7 @@ class CookingRepositoryImpl @Inject constructor(
     override fun getIngredients(): Flow<Map<Ingredient, Int>> {
         return inventoryDao.getAll().map { entities ->
             entities.mapNotNull { entity ->
-                val ingredient = masterIngredients[entity.itemId]
+                val ingredient = RecipeDataSource.getIngredient(entity.itemId)
                 if (ingredient != null) {
                     ingredient to entity.quantity
                 } else {
@@ -129,11 +72,15 @@ class CookingRepositoryImpl @Inject constructor(
     }
 
     override suspend fun useIngredients(ingredients: List<Pair<String, Int>>) {
+        // Pre-validate so we never partially deduct when the player is short.
         for ((ingredientId, quantity) in ingredients) {
-            val result = inventoryDao.removeQuantity(ingredientId, quantity)
-            if (result == 0) {
+            val available = inventoryDao.getByItemId(ingredientId)?.quantity ?: 0
+            if (available < quantity) {
                 throw IllegalStateException("Not enough $ingredientId in inventory")
             }
+        }
+        for ((ingredientId, quantity) in ingredients) {
+            inventoryDao.removeQuantity(ingredientId, quantity)
         }
         // Clean up any items that have 0 quantity
         inventoryDao.deleteEmptyItems()
