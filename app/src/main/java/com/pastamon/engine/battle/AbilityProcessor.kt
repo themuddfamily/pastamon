@@ -98,6 +98,7 @@ object AbilityProcessor {
         val temperature: Int = TemperatureSystem.DEFAULT_TEMPERATURE,
         val incomingDamage: Int = 0,
         val incomingStatus: StatusEffect? = null,
+        val defenderWillFaint: Boolean = false,
         val random: Random = Random.Default
     )
 
@@ -243,12 +244,9 @@ object AbilityProcessor {
      * The taste of victory empowers special moves.
      */
     private fun processUmamiBoost(context: AbilityContext): AbilityTriggerResult {
-        // This would be triggered by BattleEngine when a KO occurs
-        if (context.trigger != AbilityTrigger.ON_HIT) {
+        if (context.trigger != AbilityTrigger.ON_HIT || !context.defenderWillFaint) {
             return AbilityTriggerResult()
         }
-
-        // Actual KO check would be done by BattleEngine
         return AbilityTriggerResult(
             activated = true,
             message = "Umami Boost increases Special Attack!",

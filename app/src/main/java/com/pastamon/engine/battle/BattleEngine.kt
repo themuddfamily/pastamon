@@ -590,6 +590,7 @@ class BattleEngine(
                     userMaxHp = attacker.maxHp,
                     moveType = move.type,
                     moveCategory = move.category,
+                    defenderWillFaint = updatedDefender.isFainted,
                     random = random
                 )
             )
