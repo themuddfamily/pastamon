@@ -8,9 +8,14 @@ import com.pastamon.domain.model.battle.MoveEffect
 import com.pastamon.domain.model.battle.Stat
 import com.pastamon.domain.model.battle.StatusEffect
 import com.pastamon.domain.model.battle.VolatileStatus
+import com.pastamon.domain.model.pastamon.PastamonInstance
+import com.pastamon.domain.model.pastamon.PastamonNature
 import com.pastamon.domain.model.pastamon.PastamonSpecies
 import com.pastamon.domain.model.pastamon.PastamonStats
 import com.pastamon.domain.model.pastamon.PastamonType
+import com.pastamon.domain.model.pastamon.StatusCondition
+import com.pastamon.domain.usecase.catching.AttemptCatchUseCase
+import com.pastamon.domain.usecase.catching.BowlType
 import kotlin.random.Random
 
 /**
@@ -26,7 +31,10 @@ import kotlin.random.Random
  * - Battle result determination
  */
 class BattleEngine(
-    private val random: Random = Random.Default
+    private val random: Random = Random.Default,
+    private val attemptCatchUseCase: AttemptCatchUseCase = AttemptCatchUseCase(
+        com.pastamon.domain.usecase.catching.CalculateCatchRateUseCase()
+    )
 ) {
 
     /**
@@ -594,8 +602,17 @@ class BattleEngine(
                     random = random
                 )
             )
-            if (attackerHitAbility.activated && attackerHitAbility.message != null) {
-                events.add(BattleLogEntry(state.turnNumber, attackerHitAbility.message, LogType.ABILITY))
+            if (attackerHitAbility.activated) {
+                if (attackerHitAbility.message != null) {
+                    events.add(BattleLogEntry(state.turnNumber, attackerHitAbility.message, LogType.ABILITY))
+                }
+                for (sc in attackerHitAbility.statChanges) {
+                    if (sc.targetIsSelf) {
+                        updatedAttacker = updatedAttacker.applyStatChange(sc.stat, sc.stages)
+                    } else {
+                        updatedDefender = updatedDefender.applyStatChange(sc.stat, sc.stages)
+                    }
+                }
             }
         }
 
@@ -801,9 +818,14 @@ class BattleEngine(
             currentState = currentState.copy(temperature = newTemp)
         }
 
-        // Apply stat changes to opponent if needed
+        // Apply stat changes to self or opponent
         for (statChange in result.statChanges) {
-            if (!statChange.targetIsSelf) {
+            if (statChange.targetIsSelf) {
+                val selfSide = if (isPlayer) currentState.playerSide else currentState.opponentSide
+                val self = selfSide.activePastamon ?: continue
+                val updatedSelf = self.applyStatChange(statChange.stat, statChange.stages)
+                currentState = updatePastamon(currentState, isPlayer, updatedSelf)
+            } else {
                 val opponentSide = if (isPlayer) currentState.opponentSide else currentState.playerSide
                 val opponent = opponentSide.activePastamon ?: continue
                 val updatedOpponent = opponent.applyStatChange(statChange.stat, statChange.stages)
@@ -873,22 +895,70 @@ class BattleEngine(
             return TurnResult(state, events)
         }
 
-        // Simplified catch formula
-        val hpPercent = wildPastamon.currentHp.toFloat() / wildPastamon.maxHp
-        val catchRate = wildPastamon.species.catchRate
-        val statusBonus = if (wildPastamon.statusState != null) 1.5f else 1.0f
-
-        val catchChance = ((1 - hpPercent * 0.5f) * (catchRate / 255.0f) * statusBonus)
-
         events.add(BattleLogEntry(state.turnNumber, "Threw a Pasta Ball!", LogType.INFO))
 
-        if (random.nextFloat() < catchChance) {
+        // Delegate to the canonical catch use case so in-battle catching respects
+        // bowl type, freshness, status and the shake mechanic. BattlePastamon is
+        // adapted into the PastamonInstance/PastamonSpecies pair the use case needs.
+        val result = attemptCatchUseCase(
+            target = wildPastamon.toCatchInstance(),
+            targetSpecies = wildPastamon.species,
+            bowlType = BowlType.fromItemId(action.ballId),
+            currentHp = wildPastamon.currentHp,
+            turnCount = state.turnNumber
+        )
+
+        return if (result.success) {
             events.add(BattleLogEntry(state.turnNumber, "Gotcha! ${wildPastamon.species.name} was caught!", LogType.INFO))
-            return TurnResult(state.copy(battleResult = BattleResult.Caught(wildPastamon.id)), events)
+            TurnResult(state.copy(battleResult = BattleResult.Caught(wildPastamon.id)), events)
         } else {
             events.add(BattleLogEntry(state.turnNumber, "Oh no! It broke free!", LogType.INFO))
-            return TurnResult(state, events)
+            TurnResult(state, events)
         }
+    }
+
+    /**
+     * Adapts a [BattlePastamon] into a [PastamonInstance] for the catch use case.
+     *
+     * The engine works in [StatusEffect] while the catch use case works in
+     * [StatusCondition], so the status is mapped here at the boundary. Battle
+     * freshness is stored 0..1 and converted back to the 0..100 instance scale.
+     * IVs/EVs are neutral because the use case only reads the instance for HP
+     * factor, level, status and freshness (currentHp is passed explicitly).
+     */
+    private fun BattlePastamon.toCatchInstance(): PastamonInstance {
+        return PastamonInstance(
+            id = id.toLongOrNull() ?: 0L,
+            speciesId = species.id,
+            level = level,
+            experience = PastamonInstance.experienceForLevel(level),
+            currentHp = currentHp,
+            freshness = (freshness * 100f).coerceIn(0f, 100f),
+            nature = PastamonNature.HARDY,
+            ivs = PastamonStats(15, 15, 15, 15, 15, 15),
+            evs = PastamonStats.zero(),
+            moves = emptyList(),
+            friendship = 70,
+            caughtLocation = "Wild",
+            caughtTime = 0L,
+            originalTrainer = "Wild",
+            statusCondition = statusState?.effect?.toStatusCondition()
+        )
+    }
+
+    /**
+     * Maps the battle [StatusEffect] enum onto the domain [StatusCondition] enum
+     * used by the catch use case. CONFUSED is volatile and has no catch-rate
+     * equivalent, so it maps to null (no bonus).
+     */
+    private fun StatusEffect.toStatusCondition(): StatusCondition? = when (this) {
+        StatusEffect.FROZEN -> StatusCondition.FROZEN
+        StatusEffect.BURNED -> StatusCondition.BURNED
+        StatusEffect.PARALYZED -> StatusCondition.PARALYZED
+        StatusEffect.POISONED -> StatusCondition.POISONED
+        StatusEffect.BADLY_POISONED -> StatusCondition.BADLY_POISONED
+        StatusEffect.SOGGY -> StatusCondition.ASLEEP
+        StatusEffect.CONFUSED -> null
     }
 
     /**
