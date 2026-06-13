@@ -28,14 +28,17 @@ class CatchCalculator @Inject constructor() {
         statusEffect: StatusEffect?
     ): CatchAttemptResult {
         val catchRate = calculateCatchRate(target, targetSpecies, bowlId, statusEffect)
+        // The shake formula needs the un-normalized [1, 255] catch rate value.
+        val rate255 = (catchRate * 255f).coerceIn(1f, 255f)
+        val shakeChance = (65536f / (255f / rate255).pow(0.1875f)) / 65536f
 
         // Check for critical capture (gen 5+ mechanic)
         val criticalChance = calculateCriticalCaptureChance(catchRate)
         val isCritical = RandomUtils.rollChance(criticalChance)
 
         if (isCritical) {
-            // Critical capture only needs 1 shake
-            val success = RandomUtils.rollChance(catchRate)
+            // Critical capture only needs 1 shake at the per-shake probability
+            val success = RandomUtils.rollChance(shakeChance)
             return CatchAttemptResult(
                 success = success,
                 shakeCount = if (success) 1 else 0,
@@ -45,7 +48,6 @@ class CatchCalculator @Inject constructor() {
 
         // Normal capture - need to pass 4 shake checks
         var shakes = 0
-        val shakeChance = (65536f / (255f / catchRate).pow(0.1875f)) / 65536f
 
         repeat(4) {
             if (RandomUtils.rollChance(shakeChance)) {
@@ -115,7 +117,7 @@ class CatchCalculator @Inject constructor() {
             is ItemEffect.CatchMultiplier -> {
                 // Special bowl conditions
                 when (bowlId) {
-                    "quick_bowl" -> if (/* first turn */ true) 4f else 1f
+                    "quick_bowl" -> 1f // TODO: 4x only on first turn once turn count is plumbed in
                     "timer_bowl" -> {
                         val turnCount = 10 // Would get from battle state
                         (1f + turnCount * 0.3f).coerceAtMost(4f)
