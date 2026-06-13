@@ -30,18 +30,25 @@ class SaveManager @Inject constructor(
 
             // Save party Pastamon
             party.forEachIndexed { index, pastamon ->
+                // Preserve the existing freshness decay anchor; the serializer
+                // stamps "now", which would reset elapsed time on every save
+                // and prevent freshness from ever decreasing.
+                val existing = database.pastamonDao().getById(pastamon.id)
                 val entity = saveSerializer.pastamonToEntity(pastamon).copy(
                     isInParty = true,
-                    partyPosition = index
+                    partyPosition = index,
+                    lastFreshnessUpdate = existing?.lastFreshnessUpdate ?: System.currentTimeMillis()
                 )
                 database.pastamonDao().insertOrUpdate(entity)
             }
 
             // Save stored Pastamon
             storedPastamon.forEach { pastamon ->
+                val existing = database.pastamonDao().getById(pastamon.id)
                 val entity = saveSerializer.pastamonToEntity(pastamon).copy(
                     isInParty = false,
-                    partyPosition = null
+                    partyPosition = null,
+                    lastFreshnessUpdate = existing?.lastFreshnessUpdate ?: System.currentTimeMillis()
                 )
                 database.pastamonDao().insertOrUpdate(entity)
             }

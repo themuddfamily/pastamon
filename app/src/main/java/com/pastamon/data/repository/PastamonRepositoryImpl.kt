@@ -50,7 +50,11 @@ class PastamonRepositoryImpl @Inject constructor(
         val existing = pastamonDao.getById(pastamon.id)
         val entity = pastamon.toEntity().copy(
             isInParty = existing?.isInParty ?: false,
-            partyPosition = existing?.partyPosition
+            partyPosition = existing?.partyPosition,
+            // Preserve the freshness decay anchor; toEntity() stamps "now",
+            // which would reset elapsed time and prevent freshness from ever
+            // decreasing across saves.
+            lastFreshnessUpdate = existing?.lastFreshnessUpdate ?: System.currentTimeMillis()
         )
         pastamonDao.update(entity)
     }
