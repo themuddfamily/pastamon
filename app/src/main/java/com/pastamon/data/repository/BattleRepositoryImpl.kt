@@ -1,5 +1,6 @@
 package com.pastamon.data.repository
 
+import android.util.Log
 import com.pastamon.data.datasource.LearnsetDataSource
 import com.pastamon.data.datasource.TrainerDataSource
 import com.pastamon.data.local.database.dao.BattleRecordDao
@@ -173,7 +174,10 @@ class BattleRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getTrainerTeam(trainerId: String): List<PastamonInstance> {
-        val trainer = trainerDataSource.getById(trainerId) ?: return emptyList()
+        val trainer = trainerDataSource.getById(trainerId) ?: run {
+            Log.w("BattleRepository", "getTrainerTeam: trainer not found for id=$trainerId; returning empty team")
+            return emptyList()
+        }
 
         return trainer.team.map { trainerPastamon ->
             createTrainerPastamon(trainerPastamon, trainer.name)

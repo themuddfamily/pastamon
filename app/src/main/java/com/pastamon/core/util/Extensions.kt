@@ -1,5 +1,6 @@
 package com.pastamon.core.util
 
+import android.view.View
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -333,7 +334,7 @@ fun Boolean.toInt(): Int = if (this) 1 else 0
 /**
  * Convert boolean to visibility-like int.
  */
-fun Boolean.toVisibility(): Int = if (this) 0 else 8 // View.VISIBLE or View.GONE
+fun Boolean.toVisibility(): Int = if (this) View.VISIBLE else View.GONE
 
 /**
  * Execute block if true.

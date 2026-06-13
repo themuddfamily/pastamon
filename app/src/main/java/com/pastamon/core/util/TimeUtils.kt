@@ -3,14 +3,14 @@ package com.pastamon.core.util
 import java.util.Calendar
 
 enum class MealPeriod(val displayName: String) {
-    BREAKFAST("Breakfast"),      // 6:00-10:00
-    BRUNCH("Brunch"),            // 10:00-12:00
-    LUNCH("Lunch"),              // 12:00-14:00
-    SIESTA("Siesta"),            // 14:00-16:00
-    APERITIVO("Aperitivo"),      // 16:00-19:00
-    DINNER("Dinner"),            // 19:00-22:00
-    LATE_NIGHT("Late Night"),    // 22:00-00:00
-    MIDNIGHT("Midnight")         // 00:00-06:00
+    BREAKFAST("Breakfast"),      // 6:00 up to 10:00
+    BRUNCH("Brunch"),            // 10:00 up to 12:00
+    LUNCH("Lunch"),              // 12:00 up to 14:00
+    SIESTA("Siesta"),            // 14:00 up to 16:00
+    APERITIVO("Aperitivo"),      // 16:00 up to 19:00
+    DINNER("Dinner"),            // 19:00 up to 22:00
+    LATE_NIGHT("Late Night"),    // 22:00 up to 00:00
+    MIDNIGHT("Midnight")         // 00:00 up to 06:00
 }
 
 object TimeUtils {

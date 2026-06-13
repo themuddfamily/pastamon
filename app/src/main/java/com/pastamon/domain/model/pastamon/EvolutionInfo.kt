@@ -138,7 +138,7 @@ enum class TimeOfDay {
          * Determines the time of day based on hour (0-23)
          */
         fun fromHour(hour: Int): TimeOfDay {
-            return if (hour in 6..17) DAY else NIGHT
+            return if (hour in 6..18) DAY else NIGHT
         }
     }
 }

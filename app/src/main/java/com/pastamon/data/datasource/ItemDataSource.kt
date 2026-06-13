@@ -116,7 +116,7 @@ object ItemDataSource {
         Item("kitchen_pass", "Kitchen Pass", "Access to Kitchens (gyms)", ItemCategory.KEY_ITEM, 0, isKeyItem = true)
     )
 
-    fun getAllItems(): List<Item> = items
+    fun getAllItems(): List<Item> = items.toList()
     fun getById(id: String): Item? = items.find { it.id == id }
     fun getByCategory(category: ItemCategory): List<Item> = items.filter { it.category == category }
 }
