@@ -218,13 +218,13 @@ class CalculateFusionResultUseCase @Inject constructor() {
         }
         val isShiny = Math.random() < shinyChance
 
-        return PastamonInstance(
+        val instance = PastamonInstance(
             id = 0L, // Will be assigned by database
             speciesId = fusionResult.resultSpeciesId,
             nickname = null, // Player can name it later
             level = startingLevel,
             experience = PastamonInstance.experienceForLevel(startingLevel),
-            currentHp = fusionResult.baseStats.hp, // Will be recalculated properly
+            currentHp = 1, // Placeholder; overwritten below with calculated max HP
             freshness = 100f, // Fresh from fusion
             nature = PastamonNature.random(),
             ivs = newIvs,
@@ -237,6 +237,8 @@ class CalculateFusionResultUseCase @Inject constructor() {
             originalTrainer = trainerName,
             isShiny = isShiny
         )
+        val maxHp = instance.calculateEffectiveStats(fusionResult.baseStats).hp
+        return instance.copy(currentHp = maxHp)
     }
 
     /**
