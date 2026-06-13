@@ -205,14 +205,17 @@ class PastamonDetailViewModel @Inject constructor(
      */
     fun reorderMoves(fromIndex: Int, toIndex: Int) {
         val pastamon = _uiState.value.pastamon ?: return
+        val visible = _uiState.value.moves
+        if (fromIndex !in visible.indices || toIndex !in visible.indices) return
+
         val moves = pastamon.moves.toMutableList()
+        val sourceIdx = moves.indexOf(visible[fromIndex].id)
+        val targetIdx = moves.indexOf(visible[toIndex].id)
+        if (sourceIdx < 0 || targetIdx < 0) return
 
-        if (fromIndex !in moves.indices || toIndex !in moves.indices) return
-
-        // Swap moves
-        val temp = moves[fromIndex]
-        moves[fromIndex] = moves[toIndex]
-        moves[toIndex] = temp
+        val temp = moves[sourceIdx]
+        moves[sourceIdx] = moves[targetIdx]
+        moves[targetIdx] = temp
 
         safeLaunch {
             pastamonRepository.updatePastamon(
